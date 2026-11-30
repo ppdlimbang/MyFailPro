@@ -562,7 +562,7 @@ function normalizeRecipientName(value) {
 }
 
 function splitPedOutgoingRecipients(value) {
-  return String(value || "").split(/[;\r\n]+/).map(name => name.trim()).filter(Boolean);
+  return String(value || "").split(/[;,\r\n]+/).map(name => name.trim()).filter(Boolean);
 }
 
 function uniqueRecipientNames(values) {
