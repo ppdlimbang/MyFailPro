@@ -3356,7 +3356,7 @@ async function initPed() {
   const schoolAccount = user.role !== "admin" && workspaceAgencyType === "sekolah";
   const officeAccount = user.role !== "admin" && workspaceAgencyType === "pejabat";
   const attachmentAction = record => {
-    if (!record.attachmentPath || !(record.category === "outgoing" || (schoolAccount && record.category === "school_in"))) return null;
+    if (!record.attachmentPath) return null;
     const button = create("button", {
       className: "button secondary small ped-view-attachment", type: "button",
       title: "Lihat lampiran", "aria-label": `Lihat lampiran ${record.reference || record.subject || "surat"}`,
