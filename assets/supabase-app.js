@@ -854,10 +854,13 @@ async function loadPedRecords() {
   }
   try {
     try {
-      state.pedRecipientRows = await rest("ped_correspondence_school_recipients", "select=correspondence_id,office_id,office_name,school_id,school_name,status,received_at,updated_at,school_reference_file_number,school_reference_letter_number");
+      state.pedRecipientRows = await rest("ped_correspondence_school_recipients", "select=correspondence_id,office_id,office_name,school_id,school_name,status,received_at,updated_at,school_reference_file_number,school_reference_letter_number,school_edits");
     } catch (error) {
-      if (!/school_reference_file_number|school_reference_letter_number/i.test(error.message || "")) throw error;
-      state.pedRecipientRows = await rest("ped_correspondence_school_recipients", "select=correspondence_id,office_id,office_name,school_id,school_name,status,received_at,updated_at");
+      if (/school_edits/i.test(error.message || "")) {
+        state.pedRecipientRows = await rest("ped_correspondence_school_recipients", "select=correspondence_id,office_id,office_name,school_id,school_name,status,received_at,updated_at,school_reference_file_number,school_reference_letter_number");
+      } else if (/school_reference_file_number|school_reference_letter_number/i.test(error.message || "")) {
+        state.pedRecipientRows = await rest("ped_correspondence_school_recipients", "select=correspondence_id,office_id,office_name,school_id,school_name,status,received_at,updated_at");
+      } else throw error;
     }
   } catch (error) {
     if (!/(could not find the table .*ped_correspondence_school_recipients.*schema cache|relation .*ped_correspondence_school_recipients.*does not exist)/i.test(error.message || "")) throw error;
@@ -880,6 +883,20 @@ async function loadPedRecords() {
     record.schoolOfficeName = ownRecipient?.office_name || "";
     record.schoolReferenceFileNumber = ownRecipient?.school_reference_file_number || "";
     record.schoolReferenceLetterNumber = ownRecipient?.school_reference_letter_number || "";
+    record.schoolEdits = ownRecipient?.school_edits || {};
+    const schoolEdits = record.schoolEdits;
+    if (Object.hasOwn(schoolEdits, "correspondence_date")) record.date = schoolEdits.correspondence_date;
+    if (Object.hasOwn(schoolEdits, "reference_number")) record.reference = schoolEdits.reference_number || "";
+    else if (record.schoolReferenceFileNumber) {
+      record.reference = `${record.schoolReferenceFileNumber}${record.schoolReferenceLetterNumber ? `${pedLetterNumberSeparator}${record.schoolReferenceLetterNumber}` : ""}`;
+    }
+    if (Object.hasOwn(schoolEdits, "correspondent")) record.correspondent = schoolEdits.correspondent;
+    if (Object.hasOwn(schoolEdits, "subject")) record.subject = schoolEdits.subject;
+    if (Object.hasOwn(schoolEdits, "origin_sector")) record.originSector = schoolEdits.origin_sector;
+    if (Object.hasOwn(schoolEdits, "office_personal_file_number")) record.officePersonalFileNumber = schoolEdits.office_personal_file_number;
+    if (Object.hasOwn(schoolEdits, "delivery_methods")) record.deliveryMethods = schoolEdits.delivery_methods;
+    if (Object.hasOwn(schoolEdits, "notes")) record.notes = schoolEdits.notes;
+    if (Object.hasOwn(schoolEdits, "attachment_path")) record.attachmentPath = schoolEdits.attachment_path || "";
     return record;
   });
 }
@@ -3905,8 +3922,8 @@ async function initPed() {
   deliveryMethodsSelect.addEventListener("change", syncOtherDeliveryMethod);
   pedPickerStates.get(statusFilter).input.placeholder = "Semua status";
   let referenceViewOnly = false;
-  const schoolUsesManualReference = () => schoolAccount && form.elements.category.value === "school_in"
-    && referenceModeInputs.find(input => input.checked)?.value === "manual";
+  const schoolUsesManualReference = () => schoolAccount && (form.elements.category.value === "outgoing" && Boolean(form.elements.id.value)
+    || form.elements.category.value === "school_in" && referenceModeInputs.find(input => input.checked)?.value === "manual");
   const syncLetterNumberField = () => {
     const selected = !outgoingReferenceField.classList.contains("hidden")
       && Boolean(schoolUsesManualReference() ? manualReferenceInput.value.trim() : outgoingReferenceSelect.value);
@@ -3928,7 +3945,7 @@ async function initPed() {
     // No. Fail Rujukan is optional in Surat Keluar; school letters to the office still need it.
     setPedPickerRequired(outgoingReferenceSelect, outgoing && !manual && !referenceViewOnly && form.elements.category.value !== "outgoing");
     manualReferenceInput.disabled = !outgoing || !manual || referenceViewOnly;
-    manualReferenceInput.required = !manualReferenceInput.disabled;
+    manualReferenceInput.required = !manualReferenceInput.disabled && form.elements.category.value !== "outgoing";
     letterNumberHint.textContent = manual
       ? "Masukkan nombor surat selepas menaip No. Fail Rujukan."
       : "Masukkan nombor surat selepas memilih No. Fail Rujukan.";
@@ -4153,7 +4170,7 @@ async function initPed() {
         const canRemoveFromSchoolInbox = schoolAccount && record.category === "outgoing" && Boolean(record.schoolRecipientStatus);
         const party = schoolAccount && record.category === "school_in"
           ? record.officeId === assignedOffice?.id ? assignedOffice.name : "Pejabat terdahulu"
-          : schoolAccount && record.category === "outgoing" ? record.schoolOfficeName || assignedOffice?.name || "Pejabat" : record.correspondent;
+          : schoolAccount && record.category === "outgoing" ? record.schoolEdits?.correspondent ?? record.schoolOfficeName ?? assignedOffice?.name ?? "Pejabat" : record.correspondent;
         const officeSchoolOutgoing = !schoolAccount && record.category === "outgoing" && record.recipientType === "school";
         const outgoingSchoolNames = officeSchoolOutgoing
           ? splitPedOutgoingRecipients(record.recipient || record.correspondent) : [];
@@ -4251,6 +4268,25 @@ async function initPed() {
     const meta = pedCategoryMeta[category];
     const schoolOutgoing = schoolAccount && category === "school_in";
     const schoolInboxEdit = schoolAccount && category === "outgoing" && Boolean(record);
+    if (schoolInboxEdit) {
+      const edits = record.schoolEdits || {};
+      const localReference = Object.hasOwn(edits, "reference_number")
+        ? edits.reference_number || ""
+        : record.schoolReferenceFileNumber
+          ? `${record.schoolReferenceFileNumber}${record.schoolReferenceLetterNumber ? `${pedLetterNumberSeparator}${record.schoolReferenceLetterNumber}` : ""}`
+          : record.reference;
+      record = {
+        ...record,
+        date: edits.correspondence_date ?? record.date,
+        reference: localReference,
+        subject: edits.subject ?? record.subject,
+        originSector: edits.origin_sector ?? record.originSector,
+        officePersonalFileNumber: edits.office_personal_file_number ?? record.officePersonalFileNumber,
+        deliveryMethods: edits.delivery_methods ?? record.deliveryMethods,
+        notes: edits.notes ?? record.notes,
+        attachmentPath: Object.hasOwn(edits, "attachment_path") ? edits.attachment_path || "" : record.attachmentPath
+      };
+    }
     const outgoingForm = category === "outgoing" || schoolOutgoing;
     const officeProcessingSchoolLetter = officeAccount && category === "school_in" && record && record.ownerId !== pedOwnerId;
     const viewOnly = (schoolAccount && category === "outgoing" && !schoolInboxEdit) || (schoolOutgoing && record
@@ -4272,7 +4308,7 @@ async function initPed() {
     form.elements.correspondence_date.value = record?.date || new Date().toISOString().slice(0, 10);
     referenceInput.value = outgoingForm ? "" : record?.reference || "";
     const outgoingReference = splitPedOutgoingReference(record?.reference);
-    const manualMode = schoolOutgoing && (record
+    const manualMode = schoolInboxEdit || schoolOutgoing && (record
       ? !registeredFileOptions.includes(outgoingReference.fileReference)
       : !registeredFileOptions.length);
     schoolReferenceModes.classList.toggle("hidden", !schoolOutgoing);
@@ -4289,7 +4325,7 @@ async function initPed() {
     referenceInput.disabled = outgoingForm;
     partyInput.value = schoolOutgoing
       ? record && record.officeId !== assignedOffice?.id ? "Pejabat terdahulu" : assignedOffice?.name || "Pejabat"
-      : schoolAccount && category === "outgoing" ? assignedOffice?.name || "Pejabat" : record?.correspondent || "";
+      : schoolAccount && category === "outgoing" ? record?.schoolEdits?.correspondent ?? assignedOffice?.name ?? "Pejabat" : record?.correspondent || "";
     partyInput.readOnly = Boolean(schoolOutgoing || officeProcessingSchoolLetter || viewOnly);
     schoolNameSelect.disabled = category !== "school_in" || schoolOutgoing || officeProcessingSchoolLetter;
     const storedSchoolName = record?.schoolName || record?.correspondent || "";
@@ -4338,7 +4374,8 @@ async function initPed() {
     document.querySelectorAll("[data-ped-category-fields]").forEach(field => {
       field.classList.toggle("hidden", field.dataset.pedCategoryFields !== category || schoolOutgoing);
     });
-    document.querySelectorAll("[data-school-recipient-reference]").forEach(field => field.classList.toggle("hidden", !schoolInboxEdit));
+    document.querySelector("#pedSchoolRecipientEditHint").classList.toggle("hidden", !schoolInboxEdit);
+    document.querySelectorAll("[data-school-recipient-reference]").forEach(field => field.classList.add("hidden"));
     document.querySelector("#pedSchoolOfficeReferenceFile").value = schoolInboxEdit ? record.schoolReferenceFileNumber || "" : "";
     document.querySelector("#pedSchoolOfficeLetterNumber").value = schoolInboxEdit ? record.schoolReferenceLetterNumber || "" : "";
     const schoolOutgoingPersonalFileField = document.querySelector("[data-ped-school-outgoing-personal-file]");
@@ -4384,19 +4421,13 @@ async function initPed() {
     clearAttachmentButton.dataset.path = record?.attachmentPath || "";
     refreshAttachmentName();
 
-    if (recipientStatusOnly) {
-      form.querySelectorAll("input, select, textarea").forEach(control => {
-        if (control !== statusSelect && control !== pedPickerStates.get(statusSelect).input
-          && control.id !== "pedSchoolOfficeReferenceFile" && control.id !== "pedSchoolOfficeLetterNumber") control.disabled = true;
-      });
-    }
     const title = schoolOutgoing ? "Surat Keluar" : meta.title;
     modalTitle.textContent = schoolInboxEdit ? "Kemas Kini Surat Masuk"
       : recipientStatusOnly ? "Kemas Kini Status Surat"
       : viewOnly ? `Lihat ${title}` : record ? `Kemas Kini ${title}` : `Tambah ${title}`;
     referenceLabel.textContent = meta.referenceLabel;
     partyLabel.textContent = schoolAccount && category === "outgoing" ? "Daripada" : category === "outgoing" || schoolOutgoing ? "Kepada" : "Daripada";
-    partyInput.placeholder = category === "outgoing" ? "Nama penerima" : "Nama pengirim";
+    partyInput.placeholder = schoolInboxEdit ? "Nama pengirim" : category === "outgoing" ? "Nama penerima" : "Nama pengirim";
     dateLabel.textContent = outgoingForm ? "Tarikh Surat" : meta.date;
     submitButton.textContent = schoolInboxEdit ? "Simpan Maklumat Sekolah" : recipientStatusOnly ? "Simpan Status" : record ? "Simpan Perubahan" : "Simpan Rekod";
     submitButton.classList.toggle("hidden", Boolean(viewOnly && !recipientStatusOnly));
@@ -4508,17 +4539,92 @@ async function initPed() {
     if (schoolAccount && form.elements.category.value === "outgoing" && form.elements.id.value) {
       const record = state.pedRecords.find(item => item.id === form.elements.id.value);
       if (!record) return;
+      const referenceFile = manualReferenceInput.value.trim();
+      const referenceLetter = letterNumberInput.value.trim();
+      if (referenceFile && !/^[0-9]+$/.test(referenceLetter)) {
+        toast("Lengkapkan rujukan surat", "Masukkan No. Surat menggunakan digit selepas No. Fail Rujukan.", "error");
+        letterNumberInput.focus();
+        return;
+      }
+      if (!referenceFile && referenceLetter) {
+        toast("Pilih No. Fail Rujukan", "No. Surat memerlukan No. Fail Rujukan sekolah.", "error");
+        manualReferenceInput.focus();
+        return;
+      }
       setBusy(submitButton, true, "Menyimpan...");
+      let schoolAttachmentPath = "";
+      let schoolAttachmentSaved = false;
       try {
-        if (await saveInlineStatus(record, statusSelect.value)) {
-          closeModal(modal);
-          render();
-          toast("Status dikemas kini", `${record.reference || "Surat"}: ${statusSelect.value}.`);
-        } else {
-          closeModal(modal);
+        const deliveryMethods = selectedValues("#pedDeliveryMethods").map(method =>
+          method === pedOtherDeliveryMethod ? `${pedOtherDeliveryPrefix}${otherDeliveryMethodInput.value.trim()}` : method);
+        const schoolEdits = {
+          correspondence_date: form.elements.correspondence_date.value,
+          reference_number: referenceFile ? `${referenceFile}${pedLetterNumberSeparator}${referenceLetter}` : null,
+          correspondent: partyInput.value.trim(),
+          subject: document.querySelector("#pedSubject").value.trim(),
+          origin_sector: document.querySelector("#pedOriginSector").value,
+          office_personal_file_number: outgoingPersonalFileNumberInput.value.trim(),
+          delivery_methods: deliveryMethods,
+          notes: document.querySelector("#pedOutgoingNotes").value.trim()
+        };
+        if (selectedAttachment) {
+          schoolAttachmentPath = await uploadPedAttachment(selectedAttachment);
+          schoolEdits.attachment_path = schoolAttachmentPath;
+        } else if (clearExistingAttachment) {
+          schoolEdits.attachment_path = null;
+        } else if (Object.hasOwn(record.schoolEdits || {}, "attachment_path")) {
+          schoolEdits.attachment_path = record.schoolEdits.attachment_path;
         }
+        const savedRecipient = await rpc("ped_school_update_outgoing_recipient_content", {
+          p_correspondence_id: record.id,
+          p_reference_file_number: referenceFile,
+          p_reference_letter_number: referenceLetter,
+          p_school_edits: schoolEdits,
+          p_status: statusSelect.value
+        });
+        if (!savedRecipient?.correspondence_id || savedRecipient.correspondence_id !== record.id
+          || savedRecipient.school_id !== workspaceOwnerId()) {
+          throw new Error("Maklumat sekolah tidak dapat disahkan selepas disimpan. Muat semula halaman dan cuba lagi.");
+        }
+        schoolAttachmentSaved = Boolean(schoolAttachmentPath);
+        state.pedRecipientRows = state.pedRecipientRows.map(item => item.correspondence_id === record.id
+          && item.school_id === workspaceOwnerId() ? savedRecipient : item);
+        const savedEdits = savedRecipient.school_edits || schoolEdits;
+        const savedReference = Object.hasOwn(savedEdits, "reference_number")
+          ? savedEdits.reference_number || ""
+          : savedRecipient.school_reference_file_number
+            ? `${savedRecipient.school_reference_file_number}${savedRecipient.school_reference_letter_number ? `${pedLetterNumberSeparator}${savedRecipient.school_reference_letter_number}` : ""}`
+            : record.reference;
+        const previousSchoolAttachment = record.schoolEdits?.attachment_path || "";
+        state.pedRecords = state.pedRecords.map(item => item.id === record.id ? {
+          ...item,
+          schoolEdits: savedEdits,
+          schoolReferenceFileNumber: savedRecipient.school_reference_file_number || "",
+          schoolReferenceLetterNumber: savedRecipient.school_reference_letter_number || "",
+          schoolRecipientStatus: savedRecipient.status,
+          schoolRecipientReceivedAt: savedRecipient.received_at,
+          date: savedEdits.correspondence_date || item.date,
+          reference: savedReference,
+          correspondent: savedEdits.correspondent ?? item.correspondent,
+          subject: savedEdits.subject ?? item.subject,
+          originSector: savedEdits.origin_sector ?? item.originSector,
+          officePersonalFileNumber: savedEdits.office_personal_file_number ?? item.officePersonalFileNumber,
+          deliveryMethods: savedEdits.delivery_methods ?? item.deliveryMethods,
+          notes: savedEdits.notes ?? item.notes,
+          attachmentPath: Object.hasOwn(savedEdits, "attachment_path") ? savedEdits.attachment_path || "" : item.attachmentPath,
+          schoolRecipients: item.schoolRecipients.map(recipient => recipient.school_id === workspaceOwnerId() ? savedRecipient : recipient)
+        } : item);
+        if (previousSchoolAttachment && previousSchoolAttachment !== savedRecipient.school_edits?.attachment_path) {
+          await deletePedAttachment(previousSchoolAttachment).catch(error => console.warn("Lampiran sekolah lama tidak dapat dipadam.", error));
+        }
+        closeModal(modal);
+        render();
+        toast("Surat masuk dikemas kini", "Semua pengisian sekolah telah disimpan pada salinan sekolah ini.");
       } catch (error) {
-        toast("Status tidak dapat dikemas kini", error.message, "error");
+        if (schoolAttachmentPath && !schoolAttachmentSaved) await deletePedAttachment(schoolAttachmentPath).catch(() => {});
+        if (/ped_school_update_outgoing_recipient_content|school_edits/i.test(error.message || "")) {
+          toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261130120000_allow_school_edit_received_letter_fields.sql sebelum menyimpan semua pengisian surat sekolah.", "error");
+        } else toast("Surat tidak dapat dikemas kini", error.message, "error");
       } finally {
         setBusy(submitButton, false);
       }
@@ -4908,7 +5014,7 @@ async function initPed() {
   const pedPartyLabel = category => schoolAccount && category === "outgoing" ? "Daripada"
     : isOutgoingCategory(category) ? "Kepada" : category === "school_in" ? "Nama Sekolah" : "Daripada";
   const pedPartyName = record => schoolAccount && (record.category === "school_in" || record.category === "outgoing")
-    ? record.category === "outgoing" ? record.schoolOfficeName || assignedOffice?.name || "Pejabat"
+    ? record.category === "outgoing" ? record.schoolEdits?.correspondent ?? record.schoolOfficeName ?? assignedOffice?.name ?? "Pejabat"
       : record.officeId === assignedOffice?.id ? assignedOffice?.name || "Pejabat" : "Pejabat terdahulu"
     : record.correspondent;
   const pedReferenceText = record => {
