@@ -520,6 +520,14 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   body[data-page="ped"] .ped-panel td.ped-cell-actions { grid-area: actions; padding-top: 12px; border-top: 1px solid #eeedf5; }
   body[data-page="ped"] .ped-panel td.ped-cell-actions::before { display: none; }
   .ped-row-actions { justify-content: flex-end; }
+  body[data-page="ped"] .ped-panel tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "subject actions"; align-items: center; gap: 10px; padding: 13px 14px; }
+  body[data-page="ped"] .ped-panel tbody td:is(.ped-cell-date, .ped-cell-reference, .ped-cell-party, .ped-cell-status) { display: none !important; }
+  body[data-page="ped"] .ped-panel tbody td.ped-cell-subject { grid-area: subject; min-width: 0; }
+  body[data-page="ped"] .ped-panel tbody td.ped-cell-subject::before { display: none; }
+  body[data-page="ped"] .ped-panel tbody td.ped-cell-actions { grid-area: actions; padding: 0; border: 0; }
+  body[data-page="ped"] .ped-panel .ped-row-actions { justify-content: flex-end; gap: 6px; }
+  body[data-page="ped"] .ped-panel .ped-row-actions button:has(svg) { width: 42px; min-width: 42px; padding-inline: 0; }
+  body[data-page="ped"] .ped-panel .ped-row-actions button:has(svg) > span { display: none; }
   body[data-page="ped"] .ped-panel .ped-empty-row { display: block; border: 0; background: transparent; }
   body[data-page="ped"] .ped-panel .ped-empty-row td { padding: 14px 4px; text-align: center; }
   .ped-pagination { padding: 12px 18px; }

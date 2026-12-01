@@ -297,10 +297,17 @@ body[data-page="dashboard"] :is(#file-list, #file-archive) .empty { padding: 48p
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table { display: block; width: 100%; min-width: 0; table-layout: auto; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table thead { display: none; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody { display: grid; gap: 10px; padding: 10px; background: #f7f8fc; }
-  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody tr { display: grid; gap: 7px; padding: 13px 14px; border: 1px solid #e4e7ef; border-radius: 14px; background: #fff; box-shadow: 0 3px 10px rgba(32, 42, 69, .045); }
-  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label] { display: grid; grid-template-columns: minmax(82px, .72fr) minmax(0, 1.28fr); align-items: start; gap: 9px; width: auto; min-width: 0; padding: 7px 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label]::before { content: attr(data-label); color: #746e83; font-size: .72rem; font-weight: 750; line-height: 1.4; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #e4e7ef; border-radius: 14px; background: #fff; box-shadow: 0 3px 10px rgba(32, 42, 69, .045); }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label]:not([data-mobile-primary="true"]):not(:last-child) { display: none; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label] { display: block; width: auto; min-width: 0; padding: 4px 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label]::before { display: none; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-mobile-primary="true"] { grid-column: 1; grid-row: 1; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-label]:last-child { grid-column: 2; grid-row: 1; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[data-mobile-primary="true"] :is(.file-reference, .record-meta) { display: none; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[colspan] { grid-column: 1 / -1; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) td:last-child .actions { justify-content: flex-start; flex-wrap: wrap; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .actions .button:has(svg) { width: 42px; min-width: 42px; padding-inline: 0; }
+  body[data-page="dashboard"] :is(#file-list, #file-archive) .actions .button:has(svg) > span { display: none; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[colspan] { display: block; text-align: center; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-wrap > table tbody td[colspan]::before { display: none; }
   body[data-page="dashboard"] :is(#file-list, #file-archive) .table-scroll-hint { display: none; }

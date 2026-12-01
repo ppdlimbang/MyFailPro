@@ -60,11 +60,16 @@ function enableMobileTableLabels() {
     table.dataset.mobileLabelsReady = "true";
     const applyLabels = () => {
       const labels = [...headerRow.cells].map(cell => cell.textContent.replace(/\s+/g, " ").trim());
-      [...table.tBodies].forEach(section => [...section.rows].forEach(row => [...row.cells].forEach((cell, index) => {
-        if (cell.tagName !== "TD" || cell.colSpan > 1 || !labels[index]) return;
-        cell.dataset.label = labels[index];
-        cell.dataset.mobileLabelHeaderIndex = String(index);
-      })));
+      const selectedPrimary = labels.findIndex(label => /^(?:perkara|tajuk|nama(?:\s|$)|fail)$/i.test(label));
+      const primaryIndex = selectedPrimary >= 0 ? selectedPrimary : 0;
+      [...table.tBodies].forEach(section => [...section.rows].forEach(row => {
+        row.dataset.mobilePrimaryIndex = String(primaryIndex);
+        [...row.cells].forEach((cell, index) => {
+          if (cell.tagName !== "TD" || cell.colSpan > 1 || !labels[index]) return;
+          cell.dataset.label = labels[index];
+          cell.dataset.mobilePrimary = String(index === primaryIndex);
+        });
+      }));
     };
     applyLabels();
     new MutationObserver(applyLabels).observe(table, { childList: true, subtree: true });
