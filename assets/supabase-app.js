@@ -3708,8 +3708,9 @@ async function initPed() {
       }
       return "";
     };
-    const fileNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:fail|file)(?:\s*(?:rujukan|sekolah))?|fail\s*rujukan)\s*(?:[:：#–—-]\s*)?(.*)$/i);
-    const letterNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:surat|rujukan)|nombor\s*surat|ruj\.?\s*(?:kami|tuan))\s*(?:[:：#–—-]\s*)?(.*)$/i);
+    const explicitFileNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:fail|file)(?:\s*(?:rujukan|sekolah))?|fail\s*rujukan)\s*(?:[:：#–—-]\s*)?(.*)$/i);
+    const fileNumber = (explicitFileNumber || valueAfter(/^\s*ruj\.?\s*kami\b\s*(?:[:：#–—-]\s*)?(.*)$/i)).toLocaleUpperCase("ms-MY");
+    const letterNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:surat|rujukan\s*surat)|nombor\s*surat)\s*(?:[:：#–—-]\s*)?(.*)$/i);
     let subject = valueAfter(/^\s*(?:perkara|tajuk)\s*(?:[:：#–—-]\s*)?(.*)$/i);
     if (subject && lines.includes(subject)) subject = "";
     const subjectIndex = lines.findIndex(line => /^\s*(?:perkara|tajuk)\b/i.test(line));
