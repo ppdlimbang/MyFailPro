@@ -53,6 +53,24 @@ function sortClassificationSettings(settings) {
   return settings;
 }
 
+function enableMobileTableLabels() {
+  document.querySelectorAll('body:not([data-page="login"]):not([data-page="ped"]) table').forEach(table => {
+    const headerRow = table.tHead?.rows[table.tHead.rows.length - 1];
+    if (!headerRow?.cells.length || table.dataset.mobileLabelsReady) return;
+    table.dataset.mobileLabelsReady = "true";
+    const applyLabels = () => {
+      const labels = [...headerRow.cells].map(cell => cell.textContent.replace(/\s+/g, " ").trim());
+      [...table.tBodies].forEach(section => [...section.rows].forEach(row => [...row.cells].forEach((cell, index) => {
+        if (cell.tagName !== "TD" || cell.colSpan > 1 || !labels[index]) return;
+        cell.dataset.label = labels[index];
+        cell.dataset.mobileLabelHeaderIndex = String(index);
+      })));
+    };
+    applyLabels();
+    new MutationObserver(applyLabels).observe(table, { childList: true, subtree: true });
+  });
+}
+
 let config;
 let session;
 let currentUser;
@@ -5634,6 +5652,7 @@ function showFatal(error) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   renderCachedShell();
+  enableMobileTableLabels();
   initRevealAnimations();
   document.querySelectorAll(".modal").forEach(wireModal);
   try {
