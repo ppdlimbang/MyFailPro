@@ -575,7 +575,7 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 .ped-back-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Print and receipt actions share the header and row action space. */
-@media (min-width: 761px) { body[data-page="ped"] .ped-panel table:has(.ped-receive-button) :is(th, td):nth-child(6) { width: 280px; } }
+@media (min-width: 761px) { body[data-page="ped"] .ped-panel table:has(.ped-receive-button) :is(th, td):nth-child(6) { width: 340px; } }
 
 @media (max-width: 900px) {
   .ped-advanced-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -594,7 +594,7 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 
 /* Cross-browser fallbacks: class twins of the :has() rules above (Firefox < 121,
    Safari < 15.4), vh before dvh, and no iOS zoom-on-focus in PeD fields. */
-@media (min-width: 761px) { body[data-page="ped"] .ped-panel table.ped-table-has-receive :is(th, td):nth-child(6) { width: 280px; } }
+@media (min-width: 761px) { body[data-page="ped"] .ped-panel table.ped-table-has-receive :is(th, td):nth-child(6) { width: 340px; } }
 .ped-reference-modes label.is-checked { border-color: var(--purple); color: var(--purple-deep); background: var(--lavender); }
 @media (max-width: 680px) {
   .ped-modal-card { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
