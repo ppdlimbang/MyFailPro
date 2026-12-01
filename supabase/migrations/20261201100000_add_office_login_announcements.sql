@@ -63,6 +63,7 @@ with check (
 );
 
 revoke all on public.login_announcements from public;
+revoke all on public.login_announcements from anon, authenticated;
 grant select (title, message, is_active, updated_at) on public.login_announcements to anon;
 grant select on public.login_announcements to authenticated;
 grant insert, update on public.login_announcements to authenticated;
