@@ -10,7 +10,7 @@ body[data-page="ped"]:not(.auth-ready)::after {
   font-weight: 700;
 }
 
-body[data-page="ped"] .main.container { width: min(1440px, calc(100% - 64px)); }
+body[data-page="ped"] .main.container { width: calc(100% - 24px); }
 body[data-page="ped"] .page-head {
   width: 100%;
   min-height: 0;
@@ -477,7 +477,13 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   .ped-stats { grid-template-columns: 1fr; gap: 18px; padding: 3px; }
   .ped-stat { min-height: 185px; padding: 20px; border-radius: 20px; }
   body[data-page="ped"] .main.container { width: calc(100% - 24px); }
-  .ped-search-card { padding: 19px; }
+  .ped-search-card {
+    gap: 16px;
+    padding: 16px;
+    border-radius: 22px;
+  }
+  .ped-search-card h2 { margin: 3px 0 2px; font-size: 1.28rem; }
+  .ped-search-card p { max-width: 42ch; font-size: .78rem; line-height: 1.55; }
   .ped-filter-controls { grid-template-columns: 1fr; }
   .ped-filter-controls .ped-search { grid-column: auto; }
   .ped-filter-controls > .button { width: 100%; }
@@ -524,7 +530,7 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   body[data-page="ped"] .ped-panel tbody td:is(.ped-cell-date, .ped-cell-reference, .ped-cell-party) { display: none !important; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-subject { grid-area: subject; min-width: 0; text-align: left; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-subject::before { display: none; }
-  body[data-page="ped"] .ped-panel .ped-subject { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.35; }
+  body[data-page="ped"] .ped-panel .ped-subject { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.35; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-status { grid-area: status; min-width: 0; text-align: left; }
   body[data-page="ped"] .ped-panel td.ped-cell-status::before { display: none; }
   body[data-page="ped"] .ped-panel .ped-cell-status .ped-inline-status { width: 100%; max-width: 190px; min-width: 0; }
@@ -596,7 +602,13 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 @media (max-width: 680px) {
   .ped-filter-actions { grid-template-columns: 1fr 1fr; align-items: stretch; }
   .ped-filter-actions .button { width: 100%; }
-  .ped-advanced-filters { grid-template-columns: 1fr; margin-top: -4px; padding: 12px; }
+  .ped-advanced-filters {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 0;
+    padding: 12px;
+    border-radius: 14px;
+  }
   .ped-view-tabs { display: none; }
   .ped-mobile-view-picker { display: block; width: 100%; margin: 0 0 16px; }
   .ped-mobile-view-picker .input { min-height: 50px; font-size: 16px; }
