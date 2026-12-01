@@ -3587,7 +3587,8 @@ async function initPed() {
   const statusFilter = document.querySelector("#pedStatusFilter");
   const dateFrom = document.querySelector("#pedDateFrom");
   const dateTo = document.querySelector("#pedDateTo");
-  const pageSize = 10;
+  const phoneTableMedia = matchMedia("(max-width: 760px)");
+  let pageSize = phoneTableMedia.matches ? 5 : 10;
   const tableState = Object.fromEntries(tableCategories.map(category => [category, { page: 0, dateAscending: false }]));
   const form = document.querySelector("#pedForm");
   const modal = document.querySelector("#pedModal");
@@ -4631,6 +4632,11 @@ async function initPed() {
     extraViewState.historyPage = 0;
     extraViewState.schoolPage = 0;
   };
+  phoneTableMedia.addEventListener("change", event => {
+    pageSize = event.matches ? 5 : 10;
+    resetPages();
+    render();
+  });
   document.querySelectorAll("[data-ped-table-search]").forEach(input => input.addEventListener("input", () => {
     const key = input.dataset.pedTableSearch;
     if (tableState[key]) tableState[key].page = 0;
