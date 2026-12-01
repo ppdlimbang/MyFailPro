@@ -697,39 +697,61 @@ body[data-page="ped"] .ped-picker-dropdown.is-open .ped-picker-search {
   body[data-page="ped"] .ped-panel .ped-row-actions button:has(svg) { width: 30px; min-width: 30px; padding-inline: 0; }
 }
 
-/* Keep date filters compact and predictable across desktop and mobile. */
-body[data-page="ped"] .ped-filter-field.ped-date-filter { min-width: 0; }
-body[data-page="ped"] .ped-filter-field.ped-date-filter .input {
+/* Mobile date controls must never escape the filter card. */
+body[data-page="ped"] .ped-filter-controls {
+  width: 100%;
+  max-width: 100%;
   box-sizing: border-box;
+}
+
+body[data-page="ped"] .ped-filter-field.ped-date-filter {
+  width: 100%;
   max-width: 100%;
   min-width: 0;
+  box-sizing: border-box;
+}
+
+body[data-page="ped"] .ped-filter-field.ped-date-filter .input {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
-  -webkit-appearance: none;
-  appearance: auto;
+}
+
+body[data-page="ped"] .ped-filter-field.ped-date-filter .input::-webkit-datetime-edit {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 @media (max-width: 680px) {
   body[data-page="ped"] .ped-filter-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
+
+  body[data-page="ped"] .ped-filter-controls .ped-search,
+  body[data-page="ped"] .ped-filter-controls .ped-status-filter,
+  body[data-page="ped"] .ped-filter-controls .ped-date-filter,
+  body[data-page="ped"] .ped-filter-controls .ped-filter-actions {
+    grid-column: 1 / -1;
+  }
+
   body[data-page="ped"] .ped-filter-controls .ped-date-filter {
-    min-width: 0;
+    display: grid;
+    width: 100%;
   }
+
   body[data-page="ped"] .ped-filter-controls .ped-date-filter .input {
+    height: 46px;
     min-height: 46px;
     min-width: 0;
+    width: 100%;
     max-width: 100%;
-    height: 46px;
-    padding-inline: 10px;
+    padding: 10px 12px;
     border-radius: 12px;
     font-size: 16px;
-    line-height: 46px;
-  }
-}
-
-@media (max-width: 380px) {
-  body[data-page="ped"] .ped-filter-controls .ped-date-filter {
-    grid-column: 1 / -1;
   }
 }
