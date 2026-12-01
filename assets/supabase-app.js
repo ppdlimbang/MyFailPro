@@ -3593,6 +3593,10 @@ async function initPed() {
   const form = document.querySelector("#pedForm");
   const modal = document.querySelector("#pedModal");
   const modalTitle = document.querySelector("#pedModalTitle");
+  const scanField = document.querySelector("#pedScanField");
+  const scanButton = document.querySelector("#pedScanButton");
+  const scanInput = document.querySelector("#pedScanInput");
+  const scanStatus = document.querySelector("#pedScanStatus");
   const partyLabel = document.querySelector("#pedCorrespondentLabel");
   const dateLabel = document.querySelector("#pedDateLabel");
   const submitButton = form.querySelector('button[type="submit"]');
@@ -3657,6 +3661,179 @@ async function initPed() {
   fillSelect(officeReferenceFileSelect, registeredFileOptions, "Pilih fail yang telah didaftarkan");
   fillSelect(registryFileNumberSelect, registeredFileOptions, "Pilih fail yang telah didaftarkan");
   fillSelect(outgoingReferenceSelect, registeredFileOptions, "Pilih fail yang telah didaftarkan");
+  let pedScanWorker = null;
+  let pedScanScriptPromise = null;
+  const setScanStatus = message => { scanStatus.textContent = message; };
+  const loadPedOcrLibrary = () => {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (pedScanScriptPromise) return pedScanScriptPromise;
+    pedScanScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      script.async = true;
+      script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Pustaka imbasan tidak dapat dimuatkan."));
+      script.onerror = () => reject(new Error("Pustaka imbasan tidak dapat dimuatkan. Semak sambungan internet dan cuba lagi."));
+      document.head.append(script);
+    }).catch(error => { pedScanScriptPromise = null; throw error; });
+    return pedScanScriptPromise;
+  };
+  const preparePedScanImage = file => new Promise((resolve, reject) => {
+    const imageUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const scale = Math.min(1, 2400 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) { URL.revokeObjectURL(imageUrl); reject(new Error("Gambar surat tidak dapat diproses.")); return; }
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(imageUrl);
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Gambar surat tidak dapat diproses.")), "image/jpeg", .9);
+    };
+    image.onerror = () => { URL.revokeObjectURL(imageUrl); reject(new Error("Format gambar ini tidak dapat dibaca. Ambil gambar dalam format JPEG atau PNG.")); };
+    image.src = imageUrl;
+  });
+  const parsePedLetterScan = text => {
+    const lines = String(text || "").split(/\r?\n/).map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const valueAfter = expression => {
+      for (let index = 0; index < lines.length; index += 1) {
+        const match = lines[index].match(expression);
+        if (!match) continue;
+        const value = (match[1] || "").replace(/^[\s:：#–—-]+/, "").trim();
+        if (value) return value;
+        if (lines[index + 1] && !/^(?:tarikh|perkara|no\.?\s*(?:surat|fail))/i.test(lines[index + 1])) return lines[index + 1];
+      }
+      return "";
+    };
+    const fileNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:fail|file)(?:\s*(?:rujukan|sekolah))?|fail\s*rujukan)\s*(?:[:：#–—-]\s*)?(.*)$/i);
+    const letterNumber = valueAfter(/^\s*(?:no\.?\s*(?:nombor\s*)?(?:surat|rujukan)|nombor\s*surat|ruj\.?\s*(?:kami|tuan))\s*(?:[:：#–—-]\s*)?(.*)$/i);
+    let subject = valueAfter(/^\s*(?:perkara|tajuk)\s*(?:[:：#–—-]\s*)?(.*)$/i);
+    if (subject && lines.includes(subject)) subject = "";
+    const subjectIndex = lines.findIndex(line => /^\s*(?:perkara|tajuk)\b/i.test(line));
+    if (subjectIndex >= 0) {
+      const sameLine = lines[subjectIndex].replace(/^\s*(?:perkara|tajuk)\s*(?:[:：#–—-]\s*)?/i, "").trim();
+      subject = sameLine || lines.slice(subjectIndex + 1).find(line => !/^(?:tarikh|no\.?\s*(?:surat|fail|rujukan)|ruj\.?\s*(?:kami|tuan))\b/i.test(line)) || "";
+    }
+    let date = "";
+    const dateText = lines.join(" ");
+    const monthNames = { januari: 1, jan: 1, februari: 2, feb: 2, mac: 3, march: 3, april: 4, apr: 4, mei: 5, may: 5, jun: 6, june: 6, julai: 7, jul: 7, ogos: 8, aug: 8, september: 9, sep: 9, oktober: 10, okt: 10, oct: 10, november: 11, nov: 11, disember: 12, dis: 12, december: 12, dec: 12 };
+    const namedDate = dateText.match(/\b(\d{1,2})\s+(januari|jan|februari|feb|mac|march|april|apr|mei|may|jun|june|julai|jul|ogos|aug|september|sep|oktober|okt|oct|november|nov|disember|dis|december|dec)\s+(20\d{2})\b/i);
+    const isoDate = dateText.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+    const numericDate = dateText.match(/\b([0-3]?\d)[/.-]([01]?\d)[/.-](20\d{2})\b/);
+    if (namedDate) {
+      const month = monthNames[namedDate[2].toLocaleLowerCase("ms-MY")];
+      date = `${namedDate[3]}-${String(month).padStart(2, "0")}-${namedDate[1].padStart(2, "0")}`;
+    } else if (isoDate) date = `${isoDate[1]}-${String(isoDate[2]).padStart(2, "0")}-${String(isoDate[3]).padStart(2, "0")}`;
+    else if (numericDate) date = `${numericDate[3]}-${String(numericDate[2]).padStart(2, "0")}-${String(numericDate[1]).padStart(2, "0")}`;
+    return { fileNumber, letterNumber, subject: subject.slice(0, 300), date };
+  };
+  const applyPedLetterScan = fields => {
+    let filled = 0;
+    const category = form.elements.category.value;
+    const outgoingForm = category === "outgoing" || (schoolAccount && category === "school_in");
+    const put = (input, value) => {
+      if (!input || !value || input.disabled || input.readOnly || input.closest(".hidden")) return false;
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      filled += 1;
+      return true;
+    };
+    if (fields.date && /^\d{4}-\d{2}-\d{2}$/.test(fields.date)) put(form.elements.correspondence_date, fields.date);
+    if (fields.subject) put(form.elements.subject, fields.subject);
+
+    const normalizedFileNumber = normalizeRecipientName(fields.fileNumber || "").replace(/[^a-z0-9]/gi, "");
+    const fileCode = String(fields.fileNumber || "").match(/\b\d+(?:[-/]\d+)+\b/)?.[0]?.replace(/[^\d]/g, "") || "";
+    const matchRegisteredFile = select => {
+      if (!fields.fileNumber || !select || select.disabled) return false;
+      const option = [...select.options].find(item => {
+        if (!item.value) return false;
+        const optionCode = item.textContent.match(/\b\d+(?:[-/]\d+)+\b/)?.[0]?.replace(/[^\d]/g, "") || "";
+        const normalizedOption = normalizeRecipientName(item.textContent).replace(/[^a-z0-9]/gi, "");
+        return fileCode && optionCode === fileCode
+          || normalizedFileNumber.length >= 6 && (normalizedOption.includes(normalizedFileNumber) || normalizedFileNumber.includes(normalizedOption));
+      });
+      if (!option) return false;
+      select.value = option.value;
+      if (select === outgoingReferenceSelect) syncLetterNumberField();
+      else if (select === officeReferenceFileSelect) syncReferenceLetterNumber("agency_in", select, officeReferenceLetterNumberField, officeReferenceLetterNumberInput);
+      else if (select === registryFileNumberSelect) syncReferenceLetterNumber("school_in", select, registryLetterNumberField, registryLetterNumberInput);
+      refreshPedPicker(select);
+      filled += 1;
+      return true;
+    };
+    const matchedOutgoingFile = outgoingForm && matchRegisteredFile(outgoingReferenceSelect);
+    if (outgoingForm && fields.fileNumber && !matchedOutgoingFile && schoolAccount) {
+      const manualMode = referenceModeInputs.find(input => input.value === "manual");
+      if (manualMode && !manualMode.checked) {
+        manualMode.checked = true;
+        syncReferenceMode();
+      }
+      if (manualMode?.checked) put(manualReferenceInput, fields.fileNumber);
+    }
+    if (category === "agency_in" && fields.fileNumber) matchRegisteredFile(officeReferenceFileSelect);
+    if (category === "school_in" && !schoolAccount && fields.fileNumber) matchRegisteredFile(registryFileNumberSelect);
+    if (category === "school_received" && fields.fileNumber) put(document.querySelector("#pedSchoolReceivedFile"), fields.fileNumber);
+
+    const numberOnly = /^\d+$/.test(fields.letterNumber) ? fields.letterNumber : "";
+    if (numberOnly) {
+      if (outgoingForm && (matchedOutgoingFile || manualReferenceInput.value.trim())) {
+        syncLetterNumberField();
+        put(letterNumberInput, numberOnly);
+      } else if (category === "agency_in" && officeReferenceFileSelect.value) {
+        syncReferenceLetterNumber(category, officeReferenceFileSelect, officeReferenceLetterNumberField, officeReferenceLetterNumberInput);
+        put(officeReferenceLetterNumberInput, numberOnly);
+      } else if (category === "school_in" && !schoolAccount && registryFileNumberSelect.value) {
+        syncReferenceLetterNumber(category, registryFileNumberSelect, registryLetterNumberField, registryLetterNumberInput);
+        put(registryLetterNumberInput, numberOnly);
+      }
+    }
+
+    if (fields.fileNumber || fields.letterNumber) {
+      const combinedReference = [fields.fileNumber, fields.letterNumber ? `${pedLetterNumberSeparator}${fields.letterNumber}` : ""].filter(Boolean).join("");
+      if (!outgoingForm) put(referenceInput, combinedReference);
+    }
+    return filled;
+  };
+  scanButton.addEventListener("click", () => scanInput.click());
+  scanInput.addEventListener("change", async () => {
+    const photo = scanInput.files?.[0];
+    scanInput.value = "";
+    if (!photo) return;
+    scanButton.disabled = true;
+    try {
+      setScanStatus("Menyediakan imbasan surat...");
+      const tesseract = await loadPedOcrLibrary();
+      if (!pedScanWorker) {
+        pedScanWorker = await tesseract.createWorker(["msa", "eng"], 1, {
+          langPath: "https://tessdata.projectnaptha.com/4.0.0",
+          logger: message => {
+            if (message.status === "loading tesseract core") setScanStatus("Memuatkan enjin imbasan...");
+            else if (message.status === "loading language traineddata") setScanStatus("Memuat turun data bahasa Melayu dan Inggeris...");
+            else if (message.status === "recognizing text") setScanStatus(`Membaca surat: ${Math.round((message.progress || 0) * 100)}%`);
+          }
+        });
+      }
+      setScanStatus("Menyediakan gambar surat...");
+      const image = await preparePedScanImage(photo);
+      const result = await pedScanWorker.recognize(image);
+      const fields = parsePedLetterScan(result.data.text);
+      const filled = applyPedLetterScan(fields);
+      setScanStatus(filled
+        ? `${filled} medan diisi daripada imbasan. Semak dan betulkan No. Fail, No. Surat, Perkara dan Tarikh sebelum simpan.`
+        : "Maklumat tidak dapat dikenal pasti dengan jelas. Cuba ambil gambar tegak, terang dan dekat dengan teks surat.");
+    } catch (error) {
+      setScanStatus(error.message || "Imbasan tidak berjaya. Cuba ambil gambar surat sekali lagi.");
+    } finally {
+      scanButton.disabled = false;
+      if (pedScanWorker) {
+        try { await pedScanWorker.terminate(); } catch { /* Release worker resources after each phone scan. */ }
+        pedScanWorker = null;
+      }
+    }
+  });
   if (officeAccount) {
     schoolNameSelect.replaceChildren(
       create("option", { value: "", text: "Pilih sekolah" }),
@@ -4558,6 +4735,11 @@ async function initPed() {
     modalTitle.textContent = schoolInboxEdit ? "Kemas Kini Surat Masuk"
       : recipientStatusOnly ? "Kemas Kini Status Surat"
       : viewOnly ? `Lihat ${title}` : record ? `Kemas Kini ${title}` : `Tambah ${title}`;
+    const scanAvailable = phoneTableMedia.matches && !record && !viewOnly;
+    scanField.classList.toggle("hidden", !scanAvailable);
+    scanInput.value = "";
+    scanButton.disabled = false;
+    setScanStatus("Imbas untuk mengisi No. Fail, No. Surat, Perkara dan Tarikh. Gambar tidak disimpan sebagai lampiran; semak semula sebelum simpan.");
     referenceLabel.textContent = meta.referenceLabel;
     partyLabel.textContent = schoolAccount && category === "outgoing" ? "Daripada" : category === "outgoing" || schoolOutgoing ? "Kepada" : "Daripada";
     partyInput.placeholder = schoolOutgoingDestinationSelect.value === "external" ? "Taip nama jabatan atau agensi"
