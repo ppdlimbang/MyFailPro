@@ -463,8 +463,8 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 }
 
 @media (max-width: 900px) {
-  .ped-stats { gap: 12px; }
-  .ped-stat { padding: 18px; }
+  .ped-stats { grid-template-columns: 1fr; gap: 18px; padding: 3px; }
+  .ped-stat { min-height: 185px; padding: 20px; border-radius: 20px; }
   .ped-stat-head small { font-size: .65rem; }
   .ped-stat-icon { width: 36px; height: 36px; flex-basis: 36px; border-radius: 11px; }
   .ped-search-card { grid-template-columns: 1fr; gap: 18px; }
@@ -474,35 +474,40 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 }
 
 @media (max-width: 680px) {
-  .ped-stats { grid-template-columns: 1fr; gap: 18px; padding: 3px; }
-  .ped-stat { min-height: 185px; padding: 20px; border-radius: 20px; }
-  body[data-page="ped"] .main.container { width: calc(100% - 24px); }
-  .ped-search-card {
-    gap: 16px;
-    padding: 16px;
-    border-radius: 22px;
+  body[data-page="ped"] .ped-overview { margin-bottom: 16px; }
+  body[data-page="ped"] .ped-search-card {
+    width: 100%;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 20px;
   }
-  .ped-search-card h2 { margin: 3px 0 2px; font-size: 1.28rem; }
-  .ped-search-card p { max-width: 42ch; font-size: .78rem; line-height: 1.55; }
-  .ped-filter-controls { grid-template-columns: 1fr; }
-  .ped-filter-controls .ped-search { grid-column: auto; }
-  .ped-filter-controls > .button { width: 100%; }
-  .ped-panel-heading { align-items: flex-start; }
-  .ped-panel-actions { align-items: stretch; flex-direction: column; }
-  .ped-panel-actions .button { width: 100%; }
-  .ped-count { align-self: flex-start; }
-  body[data-page="ped"] .modal { align-items: start; padding: 12px; overflow-y: auto; }
-  .ped-modal-card { width: 100%; max-height: calc(100dvh - 24px); }
-  .ped-modal-card .modal-head { padding: 18px 20px 14px; }
-  .ped-modal-card .panel-body { padding: 16px 20px 20px; }
-  .ped-modal-card .form-grid { grid-template-columns: 1fr; gap: 12px; }
-  .ped-modal-card .span-2 { grid-column: auto; }
-  .ped-modal-card .form-actions { flex-direction: column-reverse; }
-  .ped-modal-card .form-actions .button { width: 100%; }
-  .ped-pagination { align-items: stretch; flex-direction: column; padding: 13px 16px; }
-  .ped-pagination > div { display: grid; grid-template-columns: 1fr 1fr; }
+  body[data-page="ped"] .ped-search-card .eyebrow { font-size: .62rem; }
+  body[data-page="ped"] .ped-search-card h2 { margin: 2px 0 3px; font-size: 1.18rem; }
+  body[data-page="ped"] .ped-search-card p { font-size: .76rem; line-height: 1.45; }
+  body[data-page="ped"] .ped-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body[data-page="ped"] .ped-filter-controls .ped-search,
+  body[data-page="ped"] .ped-filter-controls .ped-status-filter,
+  body[data-page="ped"] .ped-filter-controls .ped-filter-actions {
+    grid-column: 1 / -1;
+  }
+  body[data-page="ped"] .ped-filter-controls .ped-date-filter { min-width: 0; }
+  body[data-page="ped"] .ped-filter-controls .ped-date-filter .input {
+    min-width: 0;
+    width: 100%;
+  }
+  body[data-page="ped"] .ped-filter-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-page="ped"] .ped-filter-actions .ped-advanced-toggle,
+  body[data-page="ped"] .ped-filter-actions .button {
+    min-width: 0;
+    width: 100%;
+  }
 }
-
 @media (max-width: 760px) {
   body[data-page="ped"] .ped-panel .panel-head { padding: 18px; gap: 14px; }
   body[data-page="ped"] .ped-panel .panel-title h2 { font-size: .96rem; }
