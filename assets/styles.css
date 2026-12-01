@@ -308,6 +308,12 @@ tbody tr:hover { background: rgba(237, 233, 254, .48); }
 .login-intro p { max-width: 660px; margin: 28px 0 0; color: rgba(255, 255, 255, .78); font-size: clamp(1rem, 1.35vw, 1.18rem); line-height: 1.65; }
 .login-points { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .login-points span { padding: 9px 13px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; color: rgba(255, 255, 255, .88); background: rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); font-size: .75rem; font-weight: 700; }
+.login-announcement { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 14px; max-width: 650px; margin-top: 22px; padding: 15px 17px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 15px; color: #fff; background: linear-gradient(135deg, rgba(7, 31, 47, .78), rgba(31, 59, 78, .58)); box-shadow: 0 12px 28px rgba(2, 15, 27, .14), inset 0 1px 0 rgba(255, 255, 255, .08); backdrop-filter: blur(10px); }
+.login-announcement-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255, 212, 76, .34); border-radius: 13px; color: var(--accent); background: rgba(255, 212, 76, .12); }
+.login-announcement-icon svg { width: 23px; height: 23px; }
+.login-announcement-copy > span { color: #ffd44c; font-size: .64rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.login-announcement-copy h2 { margin: 3px 0 2px; color: #fff; font-size: .95rem; font-weight: 800; letter-spacing: -.015em; }
+.login-announcement-copy p { margin: 0; color: rgba(255, 255, 255, .76); font-size: .78rem; line-height: 1.5; }
 .login-footer { color: rgba(255, 255, 255, .48); font-size: .72rem; }
 .login-form-side { min-width: 0; min-height: auto; display: grid; place-items: center; padding: 0; }
 .login-card { width: min(520px, 100%); min-width: 0; padding: 38px 34px 34px; border: 1px solid rgba(255, 255, 255, .92); border-radius: 22px; background: rgba(249, 248, 253, .97); box-shadow: 0 28px 70px rgba(23, 23, 43, .30); }
@@ -448,6 +454,9 @@ tbody tr:hover { background: rgba(237, 233, 254, .48); }
   .login-intro { padding-block: 55px 30px; }
   .login-intro h1 { max-width: 100%; overflow-wrap: normal; }
   .login-intro p, .login-points { max-width: 100%; }
+  .login-announcement { gap: 12px; margin-top: 19px; padding: 13px 14px; }
+  .login-announcement-copy h2 { font-size: .9rem; }
+  .login-announcement-copy p { font-size: .74rem; }
   .login-form-side { padding: 0 0 16px; }
   .login-card h2 { font-size: 1.55rem; }
   .login-card-head p { font-size: .78rem; }

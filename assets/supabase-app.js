@@ -3390,11 +3390,11 @@ async function initPed() {
   if (schoolAccount) {
     document.querySelector(".ped-stats").classList.add("ped-stats-school");
     document.querySelector(".ped-table-stack").classList.add("ped-table-stack-school");
-    document.querySelector("#pedIntro").textContent = "Urus Surat Masuk sekolah, termasuk surat daripada Pejabat, dan Surat Keluar kepada Pejabat.";
+    document.querySelector("#pedIntro").textContent = "Urus Surat Masuk sekolah, termasuk surat daripada Pejabat, dan Surat Keluar kepada Pejabat Pendidikan atau jabatan/agensi lain.";
     document.querySelector('[data-ped-title="school_in"]').textContent = "Surat Keluar";
     document.querySelector('[data-ped-section="school_in"] .ped-stat-value > span').textContent = "surat dihantar";
     document.querySelector("#pedSchoolTitle").textContent = "Surat Keluar";
-    document.querySelector("#pedSchoolDescription").textContent = "Surat sekolah yang dihantar kepada Pejabat. Rekod yang sama dipaparkan sebagai Surat Masuk Sekolah di Pejabat.";
+    document.querySelector("#pedSchoolDescription").textContent = "Surat kepada Pejabat Pendidikan dipaparkan sebagai Surat Masuk di Pejabat; surat kepada jabatan/agensi lain kekal dalam daftar sekolah.";
     document.querySelector('[data-ped-section="school_received"] .panel-title p').textContent = "Surat yang didaftarkan sekolah serta surat yang dihantar oleh Pejabat.";
     document.querySelector('[data-ped-section="school_received"] .table-wrap').setAttribute("aria-label", "Jadual surat masuk PeD sekolah");
     document.querySelector('[data-ped-section="school_in"] .table-wrap').setAttribute("aria-label", "Jadual surat keluar sekolah");
@@ -3459,12 +3459,10 @@ async function initPed() {
     document.querySelector("#pedSchoolDescription").textContent = "Tiada sekolah dalam senarai pilihan. Anda masih boleh taip nama sekolah semasa merekod surat.";
   }
   if (schoolAccount && !assignedOffice) {
-    document.querySelector('[data-add-ped="school_in"]').disabled = true;
     document.querySelector("#pedWorkspace").prepend(create("p", {
-      className: "notice error",
-      text: "Pejabat penerima belum ditetapkan. Hubungi admin sistem untuk memilih Pejabat bagi akaun sekolah ini sebelum menambah Surat Keluar."
+      className: "notice",
+      text: "Pejabat Pendidikan belum ditetapkan. Anda masih boleh merekod Surat Keluar kepada jabatan atau agensi lain; hubungi admin untuk mengaktifkan pilihan Pejabat Pendidikan."
     }));
-    pedLoadWarnings.push("Pejabat penerima belum ditetapkan untuk sekolah ini. Admin sistem perlu memilih Pejabat pada Pengurusan Pengguna");
   }
 
   const search = document.querySelector("#pedSearch");
@@ -3483,6 +3481,8 @@ async function initPed() {
   const printRecordButton = document.querySelector("#pedPrintRecord");
   const partyTextField = document.querySelector("#pedPartyTextField");
   const partyInput = document.querySelector("#pedCorrespondent");
+  const schoolOutgoingDestinationField = document.querySelector("#pedSchoolOutgoingDestinationField");
+  const schoolOutgoingDestinationSelect = document.querySelector("#pedSchoolOutgoingDestination");
   const outgoingRecipientTypeField = document.querySelector("#pedOutgoingRecipientTypeField");
   const outgoingRecipientTypeSelect = document.querySelector("#pedOutgoingRecipientType");
   const outgoingSchoolField = document.querySelector("#pedOutgoingSchoolField");
@@ -3545,6 +3545,8 @@ async function initPed() {
     );
   } else fillSelect(schoolNameSelect, pedFormOptions.schools, "Pilih sekolah");
   outgoingSchoolSelect.replaceChildren(...assignedSchools.map(school => create("option", { value: school.id, text: school.name })));
+  schoolOutgoingDestinationSelect.options[0].textContent = assignedOffice?.name || "Pejabat Pendidikan yang ditetapkan";
+  schoolOutgoingDestinationSelect.options[0].disabled = !assignedOffice;
   fillSelect(document.querySelector("#pedSchoolSector"), pedFormOptions.schoolSectors, "Pilih sektor");
   fillSelect(document.querySelector("#pedOriginSector"), pedFormOptions.sectors, "Pilih sektor");
   fillSelect(document.querySelector("#pedAssignedTo"), recipientDirectoryNames, "Pilih pegawai");
@@ -4169,7 +4171,8 @@ async function initPed() {
         const canDelete = canDeletePedRecord(record);
         const canRemoveFromSchoolInbox = schoolAccount && record.category === "outgoing" && Boolean(record.schoolRecipientStatus);
         const party = schoolAccount && record.category === "school_in"
-          ? record.officeId === assignedOffice?.id ? assignedOffice.name : "Pejabat terdahulu"
+          ? record.recipientType === "external" ? record.recipient || "Jabatan/agensi luar"
+            : record.officeId === assignedOffice?.id ? assignedOffice.name : "Pejabat terdahulu"
           : schoolAccount && record.category === "outgoing" ? record.schoolEdits?.correspondent ?? record.schoolOfficeName ?? assignedOffice?.name ?? "Pejabat" : record.correspondent;
         const officeSchoolOutgoing = !schoolAccount && record.category === "outgoing" && record.recipientType === "school";
         const outgoingSchoolNames = officeSchoolOutgoing
@@ -4263,6 +4266,14 @@ async function initPed() {
     }
   };
   outgoingRecipientTypeSelect.addEventListener("change", syncOutgoingRecipient);
+  schoolOutgoingDestinationSelect.addEventListener("change", () => {
+    const external = schoolOutgoingDestinationSelect.value === "external";
+    partyInput.value = external ? "" : assignedOffice?.name || "Pejabat";
+    partyInput.readOnly = !external;
+    partyInput.required = external;
+    partyInput.placeholder = external ? "Taip nama jabatan atau agensi" : "Nama Pejabat Pendidikan";
+    if (external) partyInput.focus();
+  });
 
   const openEditor = (category, record = null) => {
     const meta = pedCategoryMeta[category];
@@ -4323,10 +4334,13 @@ async function initPed() {
     referenceTextField.classList.toggle("hidden", outgoingForm);
     outgoingReferenceField.classList.toggle("hidden", !outgoingForm);
     referenceInput.disabled = outgoingForm;
+    schoolOutgoingDestinationField.classList.toggle("hidden", !schoolOutgoing);
+    schoolOutgoingDestinationSelect.value = record?.recipientType === "external" || !assignedOffice ? "external" : "office";
+    schoolOutgoingDestinationSelect.disabled = Boolean(viewOnly || record);
     partyInput.value = schoolOutgoing
-      ? record && record.officeId !== assignedOffice?.id ? "Pejabat terdahulu" : assignedOffice?.name || "Pejabat"
+      ? schoolOutgoingDestinationSelect.value === "external" ? record?.recipient || "" : assignedOffice?.name || "Pejabat"
       : schoolAccount && category === "outgoing" ? record?.schoolEdits?.correspondent ?? assignedOffice?.name ?? "Pejabat" : record?.correspondent || "";
-    partyInput.readOnly = Boolean(schoolOutgoing || officeProcessingSchoolLetter || viewOnly);
+    partyInput.readOnly = Boolean((schoolOutgoing && schoolOutgoingDestinationSelect.value !== "external") || officeProcessingSchoolLetter || viewOnly);
     schoolNameSelect.disabled = category !== "school_in" || schoolOutgoing || officeProcessingSchoolLetter;
     const storedSchoolName = record?.schoolName || record?.correspondent || "";
     const assignedSchool = officeAccount
@@ -4341,7 +4355,7 @@ async function initPed() {
     setSelectValue(schoolNameSelect, officeAccount ? assignedSchool?.id || "" : record?.schoolName || "");
     partyTextField.classList.toggle("hidden", category === "school_in" && !schoolOutgoing);
     partyInput.disabled = category === "school_in" && !schoolOutgoing;
-    partyInput.required = category !== "school_in";
+    partyInput.required = category !== "school_in" || schoolOutgoingDestinationSelect.value === "external";
     syncOutgoingRecipient();
     refreshPedPicker(outgoingSchoolSelect);
     form.elements.correspondence_date.readOnly = Boolean(officeProcessingSchoolLetter || viewOnly);
@@ -4427,7 +4441,8 @@ async function initPed() {
       : viewOnly ? `Lihat ${title}` : record ? `Kemas Kini ${title}` : `Tambah ${title}`;
     referenceLabel.textContent = meta.referenceLabel;
     partyLabel.textContent = schoolAccount && category === "outgoing" ? "Daripada" : category === "outgoing" || schoolOutgoing ? "Kepada" : "Daripada";
-    partyInput.placeholder = schoolInboxEdit ? "Nama pengirim" : category === "outgoing" ? "Nama penerima" : "Nama pengirim";
+    partyInput.placeholder = schoolOutgoingDestinationSelect.value === "external" ? "Taip nama jabatan atau agensi"
+      : schoolOutgoing ? "Nama Pejabat Pendidikan" : schoolInboxEdit ? "Nama pengirim" : category === "outgoing" ? "Nama penerima" : "Nama pengirim";
     dateLabel.textContent = outgoingForm ? "Tarikh Surat" : meta.date;
     submitButton.textContent = schoolInboxEdit ? "Simpan Maklumat Sekolah" : recipientStatusOnly ? "Simpan Status" : record ? "Simpan Perubahan" : "Simpan Rekod";
     submitButton.classList.toggle("hidden", Boolean(viewOnly && !recipientStatusOnly));
@@ -4635,6 +4650,8 @@ async function initPed() {
     const recordId = data.id;
     const category = data.category;
     const outgoingForm = category === "outgoing" || (schoolAccount && category === "school_in");
+    const schoolExternalRecipient = schoolAccount && category === "school_in"
+      && schoolOutgoingDestinationSelect.value === "external";
     const manualMode = schoolAccount && category === "school_in" && schoolUsesManualReference();
     const referenceFile = manualMode ? manualReferenceInput.value.trim() : outgoingReferenceSelect.value;
     const outgoingRecipientType = officeAccount && category === "outgoing" ? outgoingRecipientTypeSelect.value : "";
@@ -4687,8 +4704,13 @@ async function initPed() {
     }
     const officeProcessingSchoolLetter = Boolean(officeAccount && category === "school_in" && existingRecord && existingRecord.ownerId !== pedOwnerId);
     if (schoolAccount && category === "school_in" && !statusSelect.value) {
-      toast("Pilih status surat", "Pilih status surat sebelum menghantar Surat Keluar kepada Pejabat.", "error");
+      toast("Pilih status surat", "Pilih status surat sebelum menghantar Surat Keluar.", "error");
       pedPickerStates.get(statusSelect).input.focus();
+      return;
+    }
+    if (schoolExternalRecipient && !partyInput.value.trim()) {
+      toast("Masukkan jabatan atau agensi", "Taip nama penerima surat sebelum menyimpan rekod.", "error");
+      partyInput.focus();
       return;
     }
     const outgoingReferenceSkipped = category === "outgoing" && !referenceFile;
@@ -4726,15 +4748,17 @@ async function initPed() {
           ? schoolNameManualInput.value.trim() ? null : assignedSchools.find(school => school.id === schoolNameSelect.value)?.id || existingRecord?.schoolId || null
           : null
         : category === "school_received" ? pedOwnerId : null,
-      office_id: category === "school_in" ? schoolAccount ? assignedOffice?.id || null : officeAccount ? pedOwnerId : null
+      office_id: category === "school_in" ? schoolAccount ? schoolExternalRecipient ? null : assignedOffice?.id || null : officeAccount ? pedOwnerId : null
         : officeAccount && category === "outgoing" && outgoingRecipientType === "school" ? pedOwnerId : null,
       correspondence_date: data.correspondence_date,
       reference_number: referenceNumber,
       correspondent,
       sender: category === "agency_in" || category === "school_received" ? correspondent : "",
       school_name: category === "school_in" ? correspondent : "",
-      recipient: category === "outgoing" ? correspondent : "",
-      recipient_type: category === "outgoing" ? (officeAccount ? outgoingRecipientType : existingRecord?.recipientType || null) : null,
+      recipient: category === "outgoing" ? correspondent : schoolExternalRecipient ? partyInput.value.trim() : "",
+      recipient_type: category === "outgoing" ? (officeAccount ? outgoingRecipientType : existingRecord?.recipientType || null)
+        : schoolExternalRecipient ? "external" : null,
+      ...(schoolExternalRecipient ? { school_external_outgoing: true } : {}),
       department_sectors: category === "agency_in" ? selectedValues("#pedDepartmentSectors") : [],
       assigned_officers: category === "agency_in" ? selectedValues("#pedAssignedOfficers") : [],
       school_sector: category === "school_in" && !schoolAccount ? document.querySelector("#pedSchoolSector").value
@@ -4867,6 +4891,7 @@ async function initPed() {
           ? {
             correspondence_date: payload.correspondence_date, reference_number: payload.reference_number,
             correspondent: payload.correspondent, school_name: payload.school_name,
+            ...(schoolExternalRecipient ? { recipient: payload.recipient, recipient_type: payload.recipient_type, school_external_outgoing: true } : {}),
             subject: payload.subject, status: payload.status, attachment_path: payload.attachment_path
           }
           : payload;
@@ -4964,7 +4989,9 @@ async function initPed() {
       }
     } catch (error) {
       if (uploadedAttachmentPath && !attachmentCommitted) await deletePedAttachment(uploadedAttachmentPath).catch(() => {});
-      if (/(recipient_type.*(column|schema cache|does not exist)|(column|schema cache).*recipient_type|ped_correspondence_school_recipients.*(relation|table|schema cache|does not exist)|(relation|table|schema cache).*ped_correspondence_school_recipients|sync_ped_outgoing_school_recipients.*(function|schema cache|does not exist)|(function|schema cache).*sync_ped_outgoing_school_recipients)/i.test(error.message || "")) {
+      if (/school_external_outgoing|ped_correspondence_insert/i.test(error.message || "")) {
+        toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261201090000_allow_school_external_outgoing_recipient.sql sebelum menghantar Surat Keluar kepada jabatan atau agensi lain.", "error");
+      } else if (/(recipient_type.*(column|schema cache|does not exist)|(column|schema cache).*recipient_type|ped_correspondence_school_recipients.*(relation|table|schema cache|does not exist)|(relation|table|schema cache).*ped_correspondence_school_recipients|sync_ped_outgoing_school_recipients.*(function|schema cache|does not exist)|(function|schema cache).*sync_ped_outgoing_school_recipients)/i.test(error.message || "")) {
         toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261123000000_add_ped_outgoing_recipient_type.sql, 20261123100000_add_ped_office_to_school_delivery.sql dan 20261123110000_repair_ped_school_delivery_links.sql mengikut turutan sebelum menyimpan Surat Keluar Pejabat.", "error");
       } else if (/ped_school_update_outgoing_recipient_reference|school_reference_file_number|school_reference_letter_number/i.test(error.message || "")) {
         toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261130100000_add_school_incoming_reference_numbers.sql sebelum mengemas kini No. Fail Rujukan dan No. Surat sekolah.", "error");
@@ -5015,7 +5042,8 @@ async function initPed() {
     : isOutgoingCategory(category) ? "Kepada" : category === "school_in" ? "Nama Sekolah" : "Daripada";
   const pedPartyName = record => schoolAccount && (record.category === "school_in" || record.category === "outgoing")
     ? record.category === "outgoing" ? record.schoolEdits?.correspondent ?? record.schoolOfficeName ?? assignedOffice?.name ?? "Pejabat"
-      : record.officeId === assignedOffice?.id ? assignedOffice?.name || "Pejabat" : "Pejabat terdahulu"
+      : record.recipientType === "external" ? record.recipient || "Jabatan/agensi luar"
+        : record.officeId === assignedOffice?.id ? assignedOffice?.name || "Pejabat" : "Pejabat terdahulu"
     : record.correspondent;
   const pedReferenceText = record => {
     const parts = splitPedOutgoingReference(record.reference);
@@ -5257,7 +5285,7 @@ async function initPed() {
   const pedLogSection = (category, records, context = null) => {
     const title = category === "agency_in" ? "REKOD SURAT MASUK JABATAN DAN AGENSI"
       : category === "school_in"
-        ? schoolAccount ? `REKOD PENYERAHAN SURAT KE ${String(assignedOffice?.name || "Pejabat").toLocaleUpperCase("ms-MY")}` : "REKOD SURAT MASUK SEKOLAH"
+        ? schoolAccount ? "REKOD SURAT KELUAR SEKOLAH" : "REKOD SURAT MASUK SEKOLAH"
         : category === "outgoing" ? "REKOD SURAT KELUAR" : "REKOD SURAT MASUK SEKOLAH";
     let section = { contextValue: ownName };
     if (category === "school_in" && !schoolAccount) {
