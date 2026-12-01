@@ -339,3 +339,14 @@ body:not([data-page="login"]) .topbar :is(a, button, .user-avatar):focus-visible
   body:not([data-page="login"]) .topbar a:active,
   body:not([data-page="login"]) .topbar button:active { transform: none; }
 }
+
+/* The page picker replaces the multi-column tabs on phone screens. */
+@media (max-width: 640px) {
+  body:not([data-page="login"]) .topbar .nav { display: none; }
+  body:not([data-page="login"]) .topbar .topbar-inner > .nav-mobile-switcher {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+}
