@@ -3717,6 +3717,30 @@ async function initPed() {
       const sameLine = lines[subjectIndex].replace(/^\s*(?:perkara|tajuk)\s*(?:[:：#–—-]\s*)?/i, "").trim();
       subject = sameLine || lines.slice(subjectIndex + 1).find(line => !/^(?:tarikh|no\.?\s*(?:surat|fail|rujukan)|ruj\.?\s*(?:kami|tuan))\b/i.test(line)) || "";
     }
+    if (!subject) {
+      const isUpperHeading = line => {
+        const letters = line.match(/[A-Za-z]/g) || [];
+        const uppercase = line.match(/[A-Z]/g) || [];
+        return letters.length >= 8 && uppercase.length / letters.length >= .72;
+      };
+      const bodyIndex = lines.findIndex(line => /^(?:dengan\s+(?:segala\s+)?hormat|saya\s+diarah|saya\s+merujuk|merujuk\b|sehubungan\b|sukacita\b|dimaklumkan\b|adalah\b|\d{1,2}[.)]\s)/i.test(line));
+      if (bodyIndex > 0) {
+        const heading = [];
+        for (let index = bodyIndex - 1; index >= 0 && heading.length < 3 && isUpperHeading(lines[index]); index -= 1) heading.unshift(lines[index]);
+        subject = heading.join(" ");
+      }
+      if (!subject) {
+        const salutationIndex = lines.findIndex(line => /^(?:ybrs|yb|tuan|puan)\b/i.test(line));
+        if (salutationIndex >= 0) {
+          const heading = [];
+          for (let index = salutationIndex + 1; index < lines.length && heading.length < 3; index += 1) {
+            if (!isUpperHeading(lines[index])) { if (heading.length) break; continue; }
+            heading.push(lines[index]);
+          }
+          subject = heading.join(" ");
+        }
+      }
+    }
     let date = "";
     const dateText = lines.join(" ");
     const monthNames = { januari: 1, jan: 1, februari: 2, feb: 2, mac: 3, march: 3, april: 4, apr: 4, mei: 5, may: 5, jun: 6, june: 6, julai: 7, jul: 7, ogos: 8, aug: 8, september: 9, sep: 9, oktober: 10, okt: 10, oct: 10, november: 11, nov: 11, disember: 12, dis: 12, december: 12, dec: 12 };
@@ -4739,7 +4763,7 @@ async function initPed() {
     scanField.classList.toggle("hidden", !scanAvailable);
     scanInput.value = "";
     scanButton.disabled = false;
-    setScanStatus("Imbas untuk mengisi No. Fail, No. Surat, Perkara dan Tarikh. Gambar tidak disimpan sebagai lampiran; semak semula sebelum simpan.");
+    setScanStatus("Imbas untuk mengisi No. Fail, No. Surat, Perkara dan Tarikh. Tajuk huruf besar sebelum isi surat turut dikesan sebagai Perkara. Gambar tidak disimpan sebagai lampiran.");
     referenceLabel.textContent = meta.referenceLabel;
     partyLabel.textContent = schoolAccount && category === "outgoing" ? "Daripada" : category === "outgoing" || schoolOutgoing ? "Kepada" : "Daripada";
     partyInput.placeholder = schoolOutgoingDestinationSelect.value === "external" ? "Taip nama jabatan atau agensi"
