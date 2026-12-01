@@ -4294,3 +4294,22 @@ body:not([data-page="login"]) .topbar-inner > .topbar-user-box > .topbar-notific
 body:not([data-page="login"]) .topbar-inner > .topbar-user-box > .topbar-notification-button span:empty {
   display: none;
 }
+
+/* Pejabat Pendidikan login announcements and settings editor. */
+.login-announcements { width: min(100%, 690px); margin: 20px 0 0; padding: 17px 19px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 16px; color: #f8fbff; background: linear-gradient(135deg, rgba(11, 37, 56, .82), rgba(34, 56, 76, .64)); box-shadow: 0 16px 38px rgba(4, 22, 34, .2), inset 0 1px 0 rgba(255, 255, 255, .12); backdrop-filter: blur(14px); }
+.login-announcements-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.login-announcements-heading h2 { margin: 0; color: #ffda57; font-size: .92rem; font-weight: 850; letter-spacing: .01em; }
+.login-announcements-mark { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid rgba(255, 218, 87, .4); border-radius: 50%; color: #ffda57; background: rgba(255, 218, 87, .12); font-size: .8rem; font-weight: 900; }
+.login-announcement-item + .login-announcement-item { margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255, 255, 255, .14); }
+.login-announcement-item h3 { margin: 0; color: #fff; font-size: .88rem; font-weight: 800; }
+.login-announcement-item p { margin: 4px 0 0; color: rgba(240, 247, 255, .82); font-size: .8rem; line-height: 1.55; white-space: pre-line; }
+body[data-page="settings"] #loginAnnouncementPanel { border-color: #e5e1ff; }
+body[data-page="settings"] #loginAnnouncementForm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body[data-page="settings"] .login-announcement-publish { align-self: center; }
+body[data-page="settings"] .login-announcement-publish > span { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: .84rem; font-weight: 700; }
+body[data-page="settings"] .login-announcement-publish input { accent-color: #6d4aff; }
+@media (max-width: 620px) {
+  .login-announcements { padding: 15px; }
+  body[data-page="settings"] #loginAnnouncementForm { grid-template-columns: 1fr; }
+  body[data-page="settings"] #loginAnnouncementForm .span-2 { grid-column: auto; }
+}

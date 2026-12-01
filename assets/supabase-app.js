@@ -1497,6 +1497,7 @@ async function initLogin() {
     return;
   }
   if (!authRedirect && await restoreAuth()) { location.replace("dashboard.html"); return; }
+  void loadLoginAnnouncements();
   const form = document.querySelector("#formLogin");
   const emailField = document.querySelector("#loginEmail").closest(".field");
   const emailInput = document.querySelector("#loginEmail");
@@ -1587,6 +1588,27 @@ async function initLogin() {
       setBusy(submitButton, false);
     }
   });
+}
+
+async function loadLoginAnnouncements() {
+  const panel = document.querySelector("#loginAnnouncements");
+  const list = document.querySelector("#loginAnnouncementsList");
+  if (!panel || !list) return;
+  try {
+    const response = await fetch(`${config.url}/rest/v1/login_announcements?select=title,message&is_active=eq.true&order=updated_at.desc&limit=3`, {
+      headers: { apikey: config.publishableKey, authorization: `Bearer ${config.publishableKey}` }
+    });
+    if (!response.ok) return;
+    const announcements = await response.json();
+    if (!announcements.length) return;
+    list.replaceChildren(...announcements.map(item => create("article", { className: "login-announcement-item" }, [
+      create("h3", { text: item.title }),
+      create("p", { text: item.message })
+    ])));
+    panel.classList.remove("hidden");
+  } catch (error) {
+    console.warn("Pemakluman login tidak dapat dimuatkan.", error);
+  }
 }
 
 function initLoginTraffic() {
@@ -2590,6 +2612,57 @@ async function initSettings() {
   const user = await loadProfile(shellUser.id);
   renderShell(user);
   await loadSettings();
+  const announcementPanel = document.querySelector("#loginAnnouncementPanel");
+  const announcementForm = document.querySelector("#loginAnnouncementForm");
+  const announcementStatus = document.querySelector("#loginAnnouncementStatus");
+  let workspaceType = user.data?.jenis || "";
+  if (user.role === "staff") {
+    try { workspaceType = (await rpc("ped_workspace_profile", {}))?.agency_type || ""; }
+    catch (error) { console.warn("Jenis ruang kerja pemakluman tidak dapat disahkan.", error); }
+  }
+  const canManageLoginAnnouncement = (user.role === "agency" || user.role === "staff")
+    && String(workspaceType).trim().toLocaleLowerCase("ms") === "pejabat";
+  if (announcementPanel && announcementForm && canManageLoginAnnouncement) {
+    announcementPanel.classList.remove("hidden");
+    try {
+      const rows = await rest("login_announcements", `owner_id=eq.${encodeURIComponent(workspaceOwnerId())}&select=owner_id,title,message,is_active`);
+      const row = rows[0];
+      if (row) {
+        announcementForm.elements.title.value = row.title || "";
+        announcementForm.elements.message.value = row.message || "";
+        announcementForm.elements.is_active.checked = Boolean(row.is_active);
+      }
+    } catch (error) {
+      announcementStatus.textContent = `Pemakluman tidak dapat dimuatkan: ${error.message}`;
+      announcementStatus.classList.remove("hidden");
+    }
+    announcementForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(announcementForm));
+      const button = announcementForm.querySelector("button[type=submit]");
+      setBusy(button, true, "Menyimpan…");
+      announcementStatus.classList.add("hidden");
+      try {
+        const payload = {
+          owner_id: workspaceOwnerId(),
+          title: String(data.title || "").trim(),
+          message: String(data.message || "").trim(),
+          is_active: announcementForm.elements.is_active.checked,
+          updated_by: user.id
+        };
+        const existing = await rest("login_announcements", `owner_id=eq.${encodeURIComponent(workspaceOwnerId())}&select=owner_id`);
+        if (existing.length) {
+          await rest("login_announcements", `owner_id=eq.${encodeURIComponent(workspaceOwnerId())}`, { method: "PATCH", body: JSON.stringify(payload) });
+        } else {
+          await rest("login_announcements", "", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(payload) });
+        }
+        toast("Pemakluman disimpan", payload.is_active ? "Pemakluman akan dipaparkan pada halaman log masuk." : "Pemakluman disimpan dan tidak dipaparkan buat masa ini.");
+      } catch (error) {
+        announcementStatus.textContent = `Pemakluman tidak dapat disimpan: ${error.message}`;
+        announcementStatus.classList.remove("hidden");
+      } finally { setBusy(button, false); }
+    });
+  }
   const settings = state.settings;
   const normalizeSettingValue = value => String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("ms");
   const isAgencyOwner = user.role === "agency";
