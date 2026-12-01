@@ -541,6 +541,7 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
 
 /* View tabs: Senarai Surat, Sejarah and Surat Sekolah. */
 .ped-view-tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 6px; border: 1px solid rgba(255, 255, 255, .62); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%); }
+.ped-mobile-view-picker { display: none; }
 .ped-view-tab { min-height: 40px; padding: 8px 18px; border: 0; border-radius: 11px; color: var(--text-muted); background: transparent; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .ped-view-tab:hover { color: var(--purple-deep); background: var(--lavender); }
 .ped-view-tab:focus-visible { outline: 2px solid #7655ca; outline-offset: 2px; }
@@ -584,7 +585,9 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   .ped-filter-actions { grid-template-columns: 1fr 1fr; align-items: stretch; }
   .ped-filter-actions .button { width: 100%; }
   .ped-advanced-filters { grid-template-columns: 1fr; margin-top: -4px; padding: 12px; }
-  .ped-view-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); width: 100%; }
+  .ped-view-tabs { display: none; }
+  .ped-mobile-view-picker { display: block; width: 100%; margin: 0 0 16px; }
+  .ped-mobile-view-picker .input { min-height: 50px; font-size: 16px; }
   .ped-view-tab { padding: 8px 6px; font-size: .74rem; }
   .ped-school-grid { grid-template-columns: 1fr; padding: 14px; }
 }

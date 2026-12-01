@@ -409,6 +409,28 @@ function renderShell(user) {
   // Keep the PeD entry point aligned with the current role-aware workflow.
   if (pedNavigation) pedNavigation.setAttribute("href", "ped.html?v=20261110-01");
   if (pedNavigation && document.body.dataset.page === "ped") pedNavigation.setAttribute("aria-current", "page");
+  if (topbarInner && shellNavigation) {
+    let mobileNavigation = topbarInner.querySelector(".nav-mobile-switcher");
+    if (!mobileNavigation) {
+      mobileNavigation = create("label", { className: "nav-mobile-switcher" }, [
+        create("span", { className: "sr-only", text: "Pilih halaman" }),
+        create("select", { className: "nav-mobile-select", "aria-label": "Pilih halaman" })
+      ]);
+      topbarInner.insertBefore(mobileNavigation, shellNavigation);
+      mobileNavigation.querySelector("select").addEventListener("change", event => {
+        if (event.currentTarget.value) window.location.assign(event.currentTarget.value);
+      });
+    }
+    const mobileSelect = mobileNavigation.querySelector("select");
+    const navigationLinks = [...new Set([...shellNavigation.querySelectorAll(":scope > a"), ...(settingsNavigation ? [settingsNavigation] : [])])]
+      .filter(link => !link.classList.contains("hidden"));
+    mobileSelect.replaceChildren(...navigationLinks.map(link => {
+      const option = create("option", { value: link.getAttribute("href"), text: link.innerText.trim() });
+      const linkPage = (link.getAttribute("href") || "").split("?")[0].split("/").pop();
+      if (link.getAttribute("aria-current") === "page" || linkPage === window.location.pathname.split("/").pop()) option.selected = true;
+      return option;
+    }));
+  }
   if (topbarInner && shellUserBox) {
     shellUserBox.classList.add("topbar-user-box");
     if (shellUserBox.parentElement !== topbarInner) topbarInner.append(shellUserBox);
@@ -5321,8 +5343,18 @@ async function initPed() {
   const viewTabs = [...document.querySelectorAll("[data-ped-view]")];
   const viewPanels = { list: document.querySelector("#pedListView"), history: document.querySelector("#pedHistoryView"), schools: document.querySelector("#pedSchoolsView") };
   document.querySelector("#pedViewTabSchools").classList.toggle("hidden", schoolAccount);
+  const mobileViewPicker = create("label", { className: "ped-mobile-view-picker" }, [
+    create("span", { className: "sr-only", text: "Pilih paparan rekod" }),
+    create("select", { className: "input", "aria-label": "Pilih paparan rekod" })
+  ]);
+  const mobileViewSelect = mobileViewPicker.querySelector("select");
+  mobileViewSelect.replaceChildren(...viewTabs.filter(tab => !tab.classList.contains("hidden")).map(tab =>
+    create("option", { value: tab.dataset.pedView, text: tab.textContent.trim() })
+  ));
+  document.querySelector(".ped-view-tabs")?.after(mobileViewPicker);
   const setPedView = (view, focusTab = false) => {
     extraViewState.view = view;
+    mobileViewSelect.value = view;
     viewTabs.forEach(tab => {
       const selected = tab.dataset.pedView === view;
       tab.setAttribute("aria-selected", String(selected));
@@ -5332,6 +5364,7 @@ async function initPed() {
     Object.entries(viewPanels).forEach(([name, panel]) => panel.classList.toggle("hidden", name !== view));
     renderPedExtraViews();
   };
+  mobileViewSelect.addEventListener("change", () => setPedView(mobileViewSelect.value));
   viewTabs.forEach(tab => {
     tab.addEventListener("click", () => setPedView(tab.dataset.pedView));
     tab.addEventListener("keydown", event => {
