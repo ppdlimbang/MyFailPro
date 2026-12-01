@@ -3992,6 +3992,24 @@ body[data-page="movement-log"] .movement-log-actions { justify-content: center; 
   }
 }
 
+/* iOS WebKit adds date-control padding outside its declared 100% width. */
+@supports (-webkit-touch-callout: none) {
+  body:not([data-page="login"]) input.input:is([type="date"], [type="datetime-local"]) {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0;
+  }
+
+  body:not([data-page="login"]) .field,
+  body:not([data-page="login"]) .ped-filter-field,
+  body:not([data-page="login"]) .movement-log-filter {
+    min-width: 0;
+  }
+}
+
 @media (max-width: 680px) {
   body[data-page="settings"] .settings-grid .settings-card {
     height: auto;
