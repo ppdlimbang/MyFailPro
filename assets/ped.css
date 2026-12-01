@@ -660,6 +660,16 @@ body[data-page="ped"] .ped-picker-dropdown.is-open .ped-picker-search {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d4aff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
 }
 
+/* Keep the two date boxes inside the phone filter card, including iOS WebKit. */
+@media (max-width: 680px) {
+  body[data-page="ped"] #pedDateFrom,
+  body[data-page="ped"] #pedDateTo {
+    width: calc(100% - 36px) !important;
+    max-width: calc(100% - 36px) !important;
+    padding: 0 !important;
+  }
+}
+
 @media (max-width: 640px) {
   body[data-page="ped"] .ped-panel .panel-head {
     display: flex;
