@@ -4011,6 +4011,14 @@ body[data-page="movement-log"] .movement-log-actions { justify-content: center; 
 }
 
 @media (max-width: 680px) {
+  body[data-page="register"] #registerFile .register-third input[type="date"],
+  body[data-page="ped"] .ped-filter-controls .ped-date-filter input[type="date"] {
+    width: calc(100% - 36px);
+    max-width: calc(100% - 36px);
+  }
+}
+
+@media (max-width: 680px) {
   body[data-page="settings"] .settings-grid .settings-card {
     height: auto;
     min-height: 0;
