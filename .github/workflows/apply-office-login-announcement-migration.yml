@@ -56,4 +56,5 @@ jobs:
             --header "Content-Type: application/json" \
             --data-binary "@$RUNNER_TEMP/verify.json" \
             --output "$RUNNER_TEMP/verify-result.json"
-          jq -e '.[0].rls_enabled == true and .[0].public_title_allowed == true and .[0].public_owner_hidden == true and .[0].office_insert_policy_ready == true and .[0].office_update_policy_ready == true' "$RUNNER_TEMP/verify-result.json" > /dev/null
+          jq -c 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/verify-result.json"
+          jq -e 'if type == "array" then .[0] else . end | .rls_enabled == true and .public_title_allowed == true and .public_owner_hidden == true and .office_insert_policy_ready == true and .office_update_policy_ready == true' "$RUNNER_TEMP/verify-result.json" > /dev/null
