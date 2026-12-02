@@ -3686,6 +3686,7 @@ async function initPed() {
   const registeredReferenceControl = document.querySelector("#pedRegisteredReferenceControl");
   const manualReferenceControl = document.querySelector("#pedManualReferenceControl");
   const manualReferenceInput = document.querySelector("#pedManualReference");
+  const outgoingReferenceHelp = document.querySelector("#pedOutgoingReferenceHelp");
   const schoolReferenceModes = document.querySelector("#pedSchoolReferenceModes");
   const referenceModeInputs = [...schoolReferenceModes.querySelectorAll('input[name="ped_reference_mode"]')];
   const letterNumberField = document.querySelector("#pedLetterNumberField");
@@ -4325,6 +4326,8 @@ async function initPed() {
   const syncReferenceMode = () => {
     const manual = schoolUsesManualReference();
     const outgoing = !outgoingReferenceField.classList.contains("hidden");
+    const hasSchoolPersonalFile = schoolAccount && form.elements.category.value === "school_in"
+      && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
     // Class twin of label:has(input:checked) for browsers without :has().
     referenceModeInputs.forEach(input => input.closest("label").classList.toggle("is-checked", input.checked));
     registeredReferenceControl.classList.toggle("hidden", manual);
@@ -4333,10 +4336,16 @@ async function initPed() {
       ? manualReferenceInput.id : pedPickerStates.get(outgoingReferenceSelect).input.id;
     outgoingReferenceSelect.disabled = !outgoing || manual || referenceViewOnly;
     pedPickerStates.get(outgoingReferenceSelect).input.disabled = outgoingReferenceSelect.disabled;
-    // No. Fail Rujukan is optional in Surat Keluar; school letters to the office still need it.
-    setPedPickerRequired(outgoingReferenceSelect, outgoing && !manual && !referenceViewOnly && form.elements.category.value !== "outgoing");
+    setPedPickerRequired(outgoingReferenceSelect, outgoing && !manual && !referenceViewOnly
+      && form.elements.category.value !== "outgoing" && !hasSchoolPersonalFile);
     manualReferenceInput.disabled = !outgoing || !manual || referenceViewOnly;
-    manualReferenceInput.required = !manualReferenceInput.disabled && form.elements.category.value !== "outgoing";
+    manualReferenceInput.required = !manualReferenceInput.disabled
+      && form.elements.category.value !== "outgoing" && !hasSchoolPersonalFile;
+    outgoingReferenceHelp.textContent = hasSchoolPersonalFile
+      ? "No. Fail Rujukan boleh dikosongkan kerana No. Fail Peribadi telah diisi."
+      : form.elements.category.value === "outgoing"
+        ? "No. Fail Rujukan pilihan untuk Surat Keluar."
+        : "Pilihan diambil daripada fail yang tersedia dalam Daftar Fail MyFailPro.";
     letterNumberHint.textContent = manual
       ? "Masukkan nombor surat selepas menaip No. Fail Rujukan."
       : "Masukkan nombor surat selepas memilih No. Fail Rujukan.";
@@ -4360,6 +4369,7 @@ async function initPed() {
     letterNumberInput.value = "";
     syncLetterNumberField();
   });
+  schoolOutgoingPersonalFileNumberInput.addEventListener("input", syncReferenceMode);
   document.addEventListener("pointerdown", event => {
     pedPickerStates.forEach(picker => { if (picker.open && !picker.input.closest(".ped-picker").contains(event.target)) picker.close(); });
   });
@@ -5136,7 +5146,10 @@ async function initPed() {
       partyInput.focus();
       return;
     }
-    const outgoingReferenceSkipped = category === "outgoing" && !referenceFile;
+    const hasSchoolPersonalFile = schoolAccount && category === "school_in"
+      && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
+    const outgoingReferenceSkipped = (category === "outgoing" && !referenceFile)
+      || (schoolAccount && category === "school_in" && !referenceFile && hasSchoolPersonalFile);
     if (outgoingForm && !outgoingReferenceSkipped && (!referenceFile || !/^[0-9]+$/.test(letterNumberInput.value.trim()))) {
       toast("Lengkapkan rujukan surat", "Isi No. Fail Rujukan dan masukkan Nombor Surat menggunakan digit.", "error");
       (!referenceFile ? manualMode ? manualReferenceInput : pedPickerStates.get(outgoingReferenceSelect).input : letterNumberInput).focus();
