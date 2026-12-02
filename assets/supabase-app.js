@@ -993,6 +993,68 @@ async function shrinkPedPhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// Turn a phone capture into a one-page A4 PDF before it is attached to a letter.
+async function pedPhotoToPdf(file) {
+  const photo = await shrinkPedPhoto(file);
+  const url = URL.createObjectURL(photo);
+  try {
+    const image = new Image();
+    image.src = url;
+    try { await image.decode(); }
+    catch { throw new Error("Gambar ini tidak dapat dibaca. Cuba tangkap gambar semula dalam format JPG."); }
+    const width = image.naturalWidth;
+    const height = image.naturalHeight;
+    if (!width || !height) throw new Error("Gambar ini tidak mempunyai saiz yang sah.");
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("PDF tidak dapat disediakan pada peranti ini.");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(image, 0, 0, width, height);
+    const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", pedPhotoQuality));
+    if (!jpeg) throw new Error("Gambar tidak dapat ditukar kepada PDF.");
+
+    const encoder = new TextEncoder();
+    const ascii = value => encoder.encode(value);
+    const join = parts => {
+      const result = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+      let offset = 0;
+      for (const part of parts) { result.set(part, offset); offset += part.length; }
+      return result;
+    };
+    const pageWidth = width >= height ? 841.89 : 595.28;
+    const pageHeight = width >= height ? 595.28 : 841.89;
+    const scale = Math.min(pageWidth / width, pageHeight / height);
+    const drawWidth = width * scale;
+    const drawHeight = height * scale;
+    const drawX = (pageWidth - drawWidth) / 2;
+    const drawY = (pageHeight - drawHeight) / 2;
+    const content = `q\n${drawWidth.toFixed(2)} 0 0 ${drawHeight.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm\n/Im0 Do\nQ\n`;
+    const objects = [
+      ascii("<< /Type /Catalog /Pages 2 0 R >>"),
+      ascii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+      ascii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`),
+      join([ascii(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.size} >>\nstream\n`), new Uint8Array(await jpeg.arrayBuffer()), ascii("\nendstream")]),
+      join([ascii(`<< /Length ${ascii(content).length} >>\nstream\n`), ascii(content), ascii("endstream")])
+    ];
+    const chunks = [ascii("%PDF-1.4\n")];
+    const offsets = [0];
+    let position = chunks[0].length;
+    objects.forEach((object, index) => {
+      offsets.push(position);
+      const chunk = join([ascii(`${index + 1} 0 obj\n`), object, ascii("\nendobj\n")]);
+      chunks.push(chunk);
+      position += chunk.length;
+    });
+    const xrefOffset = position;
+    const xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+    chunks.push(ascii(xref));
+    return new File([join(chunks)], file.name.replace(/\.[^.]+$/, "") + ".pdf", { type: "application/pdf" });
+  } finally { URL.revokeObjectURL(url); }
+}
+
 // crypto.randomUUID needs Safari 15.4+ and a secure context; older browsers
 // fall back to 16 random bytes in hex.
 const pedRandomId = () => globalThis.crypto?.randomUUID?.()
@@ -3634,6 +3696,8 @@ async function initPed() {
   const otherDeliveryMethodField = document.querySelector("#pedOtherDeliveryMethodField");
   const otherDeliveryMethodInput = document.querySelector("#pedOtherDeliveryMethod");
   const attachmentInput = document.querySelector("#pedAttachment");
+  const attachmentCameraInput = document.querySelector("#pedAttachmentCamera");
+  const attachmentCameraButton = document.querySelector("#pedAttachmentCameraButton");
   const attachmentName = document.querySelector("#pedAttachmentName");
   const viewAttachmentButton = document.querySelector("#pedViewAttachment");
   const clearAttachmentButton = document.querySelector("#pedClearAttachment");
@@ -4753,6 +4817,7 @@ async function initPed() {
     attachmentInput.value = "";
     document.querySelector("#pedAttachmentField").classList.toggle("hidden", !outgoingForm && !record?.attachmentPath);
     attachmentInput.disabled = !outgoingForm || Boolean(viewOnly);
+    attachmentCameraButton.disabled = attachmentInput.disabled;
     viewAttachmentButton.classList.toggle("hidden", !record?.attachmentPath);
     clearAttachmentButton.classList.toggle("hidden", !record?.attachmentPath || attachmentInput.disabled);
     clearAttachmentButton.disabled = attachmentInput.disabled;
@@ -4829,10 +4894,33 @@ async function initPed() {
     refreshAttachmentName();
     clearAttachmentButton.classList.toggle("hidden", !file && (!viewAttachmentButton.dataset.path || clearExistingAttachment));
   });
+  attachmentCameraButton.addEventListener("click", () => attachmentCameraInput.click());
+  attachmentCameraInput.addEventListener("change", async () => {
+    const photo = attachmentCameraInput.files?.[0] || null;
+    attachmentCameraInput.value = "";
+    if (!photo) return;
+    attachmentCameraButton.disabled = true;
+    attachmentName.textContent = "Menukar gambar kepada PDF…";
+    try {
+      const pdf = await pedPhotoToPdf(photo);
+      if (!validPedAttachment(pdf)) throw new Error("PDF yang dihasilkan melebihi had 20 MB. Cuba tangkap gambar dengan resolusi lebih rendah.");
+      selectedAttachment = pdf;
+      clearExistingAttachment = false;
+      attachmentInput.value = "";
+      refreshAttachmentName();
+      clearAttachmentButton.classList.remove("hidden");
+    } catch (error) {
+      refreshAttachmentName();
+      toast("Gambar tidak dapat dijadikan PDF", error.message || "Sila cuba tangkap gambar semula.", "error");
+    } finally {
+      attachmentCameraButton.disabled = attachmentInput.disabled;
+    }
+  });
   clearAttachmentButton.addEventListener("click", () => {
     clearExistingAttachment = Boolean(viewAttachmentButton.dataset.path);
     selectedAttachment = null;
     attachmentInput.value = "";
+    attachmentCameraInput.value = "";
     refreshAttachmentName();
     viewAttachmentButton.classList.add("hidden");
     clearAttachmentButton.classList.add("hidden");
