@@ -5859,6 +5859,7 @@ async function initAdmin() {
   const educationOfficeField = document.querySelector("#educationOfficeField");
   const educationOffice = document.querySelector("#educationOffice");
   const passwordModal = document.querySelector("#agencyPasswordResetModal");
+  const schoolEmailModal = document.querySelector("#agencyEmailEditModal");
   const officeAccounts = () => state.agencies.filter(agency => String(agency.jenis).trim().toLocaleLowerCase("ms-MY") === "pejabat");
   const officeOptions = selectedId => [
     create("option", { value: "", text: "Pilih Pejabat" }),
@@ -5929,13 +5930,36 @@ async function initAdmin() {
         showModal("#agencyPasswordResetModal");
         passwordModal.elements.password.focus();
       } });
+      const editSchoolEmail = isSchool ? create("button", { className: "button secondary small", type: "button", text: "Edit Emel", "aria-label": `Edit emel sekolah ${agency.nama}`, onclick: () => {
+        schoolEmailModal.querySelector("#agencyEmailEditDescription").textContent = `Betulkan emel log masuk untuk ${agency.nama}.`;
+        schoolEmailModal.elements.emel.value = agency.emel;
+        schoolEmailModal.onsubmit = async event => {
+          event.preventDefault();
+          const submit = schoolEmailModal.querySelector("button[type=submit]");
+          const email = schoolEmailModal.elements.emel.value.trim().toLowerCase();
+          setBusy(submit, true, "Menyimpan…");
+          try {
+            const updated = await callAdminFunction("office-update-school-account", {
+              id: agency.id, name: agency.nama, email
+            });
+            agency.emel = updated.email;
+            closeModal(schoolEmailModal);
+            render();
+            toast("Emel dikemas kini", `Emel log masuk ${agency.nama} telah dikemas kini.`);
+          } catch (error) {
+            toast("Emel tidak dapat dikemas kini", error.message, "error");
+          } finally { setBusy(submit, false); }
+        };
+        showModal("#agencyEmailEditModal");
+        schoolEmailModal.elements.emel.focus();
+      } }) : null;
       body.append(create("tr", {}, [
         create("td", { text: agency.emel }),
         create("td", { text: agency.jenis }),
         create("td", { text: agency.nama }),
         create("td", {}, assignedOfficeSelect || create("span", { text: "—" })),
         create("td", { text: "Supabase Auth" }),
-        create("td", {}, create("div", { className: "agency-account-actions" }, [resetPassword, remove]))
+        create("td", {}, create("div", { className: "agency-account-actions" }, [editSchoolEmail, resetPassword, remove].filter(Boolean)))
       ]));
     });
   };
