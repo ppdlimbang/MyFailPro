@@ -5902,7 +5902,14 @@ async function initAdmin() {
           state.agencies = state.agencies.filter(item => item.id !== agency.id);
           render();
           toast("Berjaya", "Akaun agensi telah dipadam.");
-        } catch (error) { toast("Tidak berjaya", `${error.message} Pastikan agensi tidak mempunyai rekod fail.`, "error"); setBusy(remove, false); }
+        } catch (error) {
+          const linkedPedRecord = /ped_correspondence/i.test(error.message || "")
+            && /foreign key|violates/i.test(error.message || "");
+          toast("Tidak berjaya", linkedPedRecord
+            ? "Akaun ini masih dipautkan kepada rekod PeD. Akaun dan rekod surat kekal. Semak rekod PeD sekolah yang berkaitan; padam rekod hanya jika memang tidak perlu disimpan, kemudian cuba lagi."
+            : `${error.message} Pastikan agensi tidak mempunyai rekod fail.`, "error");
+          setBusy(remove, false);
+        }
       } });
       const resetPassword = create("button", { className: "button secondary small", type: "button", text: "Reset Kata Laluan", "aria-label": `Reset kata laluan ${agency.nama}`, onclick: () => {
         passwordModal.querySelector("#agencyPasswordResetDescription").textContent = `Tetapkan kata laluan baharu untuk ${agency.nama} (${agency.emel}).`;
