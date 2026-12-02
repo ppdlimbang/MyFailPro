@@ -4326,8 +4326,10 @@ async function initPed() {
   const syncReferenceMode = () => {
     const manual = schoolUsesManualReference();
     const outgoing = !outgoingReferenceField.classList.contains("hidden");
-    const hasSchoolPersonalFile = schoolAccount && form.elements.category.value === "school_in"
-      && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
+    const category = form.elements.category.value;
+    const hasPersonalFileNumber = category === "outgoing"
+      ? Boolean(outgoingPersonalFileNumberInput.value.trim())
+      : schoolAccount && category === "school_in" && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
     // Class twin of label:has(input:checked) for browsers without :has().
     referenceModeInputs.forEach(input => input.closest("label").classList.toggle("is-checked", input.checked));
     registeredReferenceControl.classList.toggle("hidden", manual);
@@ -4336,15 +4338,14 @@ async function initPed() {
       ? manualReferenceInput.id : pedPickerStates.get(outgoingReferenceSelect).input.id;
     outgoingReferenceSelect.disabled = !outgoing || manual || referenceViewOnly;
     pedPickerStates.get(outgoingReferenceSelect).input.disabled = outgoingReferenceSelect.disabled;
-    setPedPickerRequired(outgoingReferenceSelect, outgoing && !manual && !referenceViewOnly
-      && form.elements.category.value !== "outgoing" && !hasSchoolPersonalFile);
+    setPedPickerRequired(outgoingReferenceSelect, outgoing && !manual && !referenceViewOnly && !hasPersonalFileNumber);
     manualReferenceInput.disabled = !outgoing || !manual || referenceViewOnly;
     manualReferenceInput.required = !manualReferenceInput.disabled
-      && form.elements.category.value !== "outgoing" && !hasSchoolPersonalFile;
-    outgoingReferenceHelp.textContent = hasSchoolPersonalFile
+      && !hasPersonalFileNumber;
+    outgoingReferenceHelp.textContent = hasPersonalFileNumber
       ? "No. Fail Rujukan boleh dikosongkan kerana No. Fail Peribadi telah diisi."
-      : form.elements.category.value === "outgoing"
-        ? "No. Fail Rujukan pilihan untuk Surat Keluar."
+      : outgoing
+        ? "Isi No. Fail Rujukan dan Nombor Surat, atau isi No. Fail Peribadi jika surat direkod dalam fail peribadi."
         : "Pilihan diambil daripada fail yang tersedia dalam Daftar Fail MyFailPro.";
     letterNumberHint.textContent = manual
       ? "Masukkan nombor surat selepas menaip No. Fail Rujukan."
@@ -4370,6 +4371,7 @@ async function initPed() {
     syncLetterNumberField();
   });
   schoolOutgoingPersonalFileNumberInput.addEventListener("input", syncReferenceMode);
+  outgoingPersonalFileNumberInput.addEventListener("input", syncReferenceMode);
   document.addEventListener("pointerdown", event => {
     pedPickerStates.forEach(picker => { if (picker.open && !picker.input.closest(".ped-picker").contains(event.target)) picker.close(); });
   });
@@ -5146,10 +5148,10 @@ async function initPed() {
       partyInput.focus();
       return;
     }
-    const hasSchoolPersonalFile = schoolAccount && category === "school_in"
-      && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
-    const outgoingReferenceSkipped = (category === "outgoing" && !referenceFile)
-      || (schoolAccount && category === "school_in" && !referenceFile && hasSchoolPersonalFile);
+    const hasPersonalFileNumber = category === "outgoing"
+      ? Boolean(outgoingPersonalFileNumberInput.value.trim())
+      : schoolAccount && category === "school_in" && Boolean(schoolOutgoingPersonalFileNumberInput.value.trim());
+    const outgoingReferenceSkipped = outgoingForm && !referenceFile && hasPersonalFileNumber;
     if (outgoingForm && !outgoingReferenceSkipped && (!referenceFile || !/^[0-9]+$/.test(letterNumberInput.value.trim()))) {
       toast("Lengkapkan rujukan surat", "Isi No. Fail Rujukan dan masukkan Nombor Surat menggunakan digit.", "error");
       (!referenceFile ? manualMode ? manualReferenceInput : pedPickerStates.get(outgoingReferenceSelect).input : letterNumberInput).focus();
