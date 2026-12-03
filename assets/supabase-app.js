@@ -4606,7 +4606,8 @@ async function initPed() {
         const schoolReferenceDisplay = record.schoolReferenceFileNumber
           ? `${record.schoolReferenceFileNumber}${record.schoolReferenceLetterNumber ? ` (${record.schoolReferenceLetterNumber})` : ""}`
           : referenceDisplay;
-        body.append(create("tr", {}, [
+        const trackingText = pedDeliveryTrackingText(record);
+        body.append(create("tr", { className: trackingText ? "ped-row-has-tracking" : "" }, [
           create("td", { className: "ped-cell-date", "data-label": tableDateLabel }, create("time", { datetime: record.date, text: formatDate(record.date) })),
           create("td", { className: "ped-cell-reference", "data-label": "No. Fail Rujukan" },
             create("strong", { className: "ped-reference", text: schoolAccount && category === "school_received" ? schoolReferenceDisplay : referenceDisplay })),
@@ -4616,9 +4617,12 @@ async function initPed() {
           ]),
           create("td", { className: "ped-cell-subject", "data-label": "Perkara" }, create("span", { className: "ped-subject", text: record.subject })),
           create("td", { className: "ped-cell-status", "data-label": "Status" }, inlineStatus(record)),
-          create("td", { className: "ped-cell-actions", "data-label": "Tindakan" }, create("div", { className: "actions ped-row-actions" }, [
-            ...(receive ? [receive] : []), edit, attachmentAction(record), ...(canDelete || canRemoveFromSchoolInbox ? [remove] : [])
-          ]))
+          create("td", { className: "ped-cell-actions", "data-label": "Tindakan" }, [
+            ...(trackingText ? [create("small", { className: "ped-action-tracking", text: `No. Tracking: ${trackingText}` })] : []),
+            create("div", { className: "actions ped-row-actions" }, [
+              ...(receive ? [receive] : []), edit, attachmentAction(record), ...(canDelete || canRemoveFromSchoolInbox ? [remove] : [])
+            ])
+          ])
         ]));
       });
       // Class twin of table:has(.ped-receive-button) for browsers without :has().
@@ -5512,22 +5516,23 @@ async function initPed() {
     const locked = schoolAccount && (record.category === "outgoing" || (record.category === "school_in"
       && (record.ownerId !== pedOwnerId || !["Dihantar", "Dihantar Semula", "Dikembalikan"].includes(record.status))));
     const reference = pedReferenceText(record);
+    const trackingText = pedDeliveryTrackingText(record);
     const open = create("button", { className: "button secondary small", type: "button", "aria-label": `${locked ? "Lihat" : "Kemas kini"} ${reference || "surat"}`, text: locked ? "Lihat" : "Kemas kini" });
     open.addEventListener("click", () => openEditor(record.category, record));
-    return create("tr", {}, [
+    return create("tr", { className: trackingText ? "ped-row-has-tracking" : "" }, [
       create("td", { className: "ped-cell-date", "data-label": isOutgoingCategory(record.category) ? "Tarikh Surat" : "Tarikh Terima" }, [
         create("time", { datetime: record.date, text: formatDate(record.date) }),
         create("span", { className: `ped-category-chip ped-category-${record.category}`, text: pedCategoryLabel(record.category) })
       ]),
       create("td", { className: "ped-cell-reference", "data-label": "No. Fail Rujukan" }, create("strong", { className: "ped-reference", text: reference || "—" })),
       create("td", { className: "ped-cell-party", "data-label": pedPartyLabel(record.category) }, create("span", { className: "ped-party", text: pedPartyName(record) || "—" })),
-      create("td", { className: "ped-cell-subject", "data-label": "Perkara" }, [
-        create("span", { className: "ped-subject", text: record.subject }),
-        ...(pedDeliveryTrackingText(record) ? [create("small", { className: "ped-tracking-number", text: `No. Tracking PeD: ${pedDeliveryTrackingText(record)}` })] : [])
-      ]),
+      create("td", { className: "ped-cell-subject", "data-label": "Perkara" }, create("span", { className: "ped-subject", text: record.subject })),
       ...(creatorName !== null ? [create("td", { className: "ped-cell-creator", "data-label": "Ditambah oleh" }, create("span", { text: creatorName || "" }))] : []),
       create("td", { className: "ped-cell-status", "data-label": "Status" }, inlineStatus(record)),
-      create("td", { className: "ped-cell-actions", "data-label": "Tindakan" }, create("div", { className: "actions ped-row-actions" }, [open, attachmentAction(record)]))
+      create("td", { className: "ped-cell-actions", "data-label": "Tindakan" }, [
+        ...(trackingText ? [create("small", { className: "ped-action-tracking", text: `No. Tracking: ${trackingText}` })] : []),
+        create("div", { className: "actions ped-row-actions" }, [open, attachmentAction(record)])
+      ])
     ]);
   };
   const renderPagedRecords = ({ body, info, pager, records, page, emptyTitle, emptyMessage, localSearchActive = false, rowRenderer = pedOverviewRow, emptyColspan = 6 }) => {

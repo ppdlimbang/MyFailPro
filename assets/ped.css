@@ -284,7 +284,7 @@ body[data-page="ped"] .ped-panel tbody tr:nth-child(even) { background: #fcfbfe;
 body[data-page="ped"] .ped-panel tbody tr:hover, body[data-page="ped"] .ped-panel tbody tr:focus-within { background: #f7f5ff; }
 body[data-page="ped"] .ped-panel tbody tr.reveal-item { opacity: 1; transform: none; filter: none; }
 .ped-reference { display: block; color: #493781; font-weight: 750; line-height: 1.55; }
-.ped-tracking-number { display: block; margin-top: 3px; color: var(--text-muted); font-size: .78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.ped-action-tracking { display: block; margin: 0 0 7px; color: var(--text-muted); font-size: .72rem; font-weight: 700; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
 .ped-cell-date time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ped-party { color: #3d4156; font-weight: 650; }
 .ped-party-status { display: block; margin-top: .2rem; color: #71778d; font-size: .78rem; font-weight: 550; }
@@ -533,6 +533,7 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   body[data-page="ped"] .ped-panel td.ped-cell-actions::before { display: none; }
   .ped-row-actions { justify-content: flex-end; }
   body[data-page="ped"] .ped-panel tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "subject subject" "status actions"; align-items: center; gap: 8px; padding: 12px 13px; }
+  body[data-page="ped"] .ped-panel tbody tr.ped-row-has-tracking { grid-template-areas: "subject subject" "status status" "actions actions"; }
   body[data-page="ped"] .ped-panel tbody td:is(.ped-cell-date, .ped-cell-reference, .ped-cell-party) { display: none !important; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-subject { grid-area: subject; min-width: 0; text-align: left; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-subject::before { display: none; }
@@ -541,6 +542,8 @@ body:not([data-page="login"]) .nav a[data-ped-nav] {
   body[data-page="ped"] .ped-panel td.ped-cell-status::before { display: none; }
   body[data-page="ped"] .ped-panel .ped-cell-status .ped-inline-status { width: 100%; max-width: 190px; min-width: 0; }
   body[data-page="ped"] .ped-panel tbody td.ped-cell-actions { grid-area: actions; min-width: 0; padding: 0; border: 0; }
+  body[data-page="ped"] .ped-panel tbody tr.ped-row-has-tracking td.ped-cell-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  body[data-page="ped"] .ped-panel tbody tr.ped-row-has-tracking .ped-action-tracking { flex: 1 1 100%; margin: 0; text-align: left; }
   body[data-page="ped"] .ped-panel .ped-row-actions { justify-content: flex-end; gap: 4px; }
   body[data-page="ped"] .ped-panel .ped-row-actions button:has(svg) { width: 42px; min-width: 42px; padding-inline: 0; }
   body[data-page="ped"] .ped-panel .ped-row-actions button:has(svg) > span { display: none; }
