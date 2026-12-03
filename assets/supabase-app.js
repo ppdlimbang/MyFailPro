@@ -2,6 +2,7 @@
 
 const SESSION_KEY = "myfailpro_supabase_session";
 const PROFILE_KEY = "myfailpro_profile";
+const REMEMBER_SESSION_KEY = "myfailpro_remember_session";
 const defaults = {
   fungsi: ["400 Pengurusan Kewangan dan Perakaunan"],
   aktiviti: ["400-1 Tadbir Urus Kewangan/Akaun"],
@@ -79,6 +80,14 @@ function enableMobileTableLabels() {
 let config;
 let session;
 let currentUser;
+let rememberMeSession = false;
+try { rememberMeSession = localStorage.getItem(REMEMBER_SESSION_KEY) === "true"; } catch { /* Persistent storage can be unavailable in private browsing. */ }
+function clearRememberedSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(REMEMBER_SESSION_KEY);
+  } catch { /* Persistent storage can be unavailable in private browsing. */ }
+}
 const state = {
   files: [],
   pedFileLetterNumbers: new Map(),
@@ -163,18 +172,50 @@ async function loadConfig() {
   };
 }
 
-function saveSession(value) {
+function saveSession(value, remember = rememberMeSession) {
   session = value;
-  if (value) sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
-  else {
+  if (value) {
+    const serialized = JSON.stringify(value);
+    rememberMeSession = Boolean(remember);
+    if (rememberMeSession) {
+      try {
+        localStorage.setItem(SESSION_KEY, serialized);
+        localStorage.setItem(REMEMBER_SESSION_KEY, "true");
+        sessionStorage.removeItem(SESSION_KEY);
+        return;
+      } catch {
+        rememberMeSession = false;
+        clearRememberedSession();
+      }
+    }
+    sessionStorage.setItem(SESSION_KEY, serialized);
+    clearRememberedSession();
+  } else {
+    rememberMeSession = false;
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PROFILE_KEY);
+    clearRememberedSession();
   }
 }
 
 function readSession() {
-  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); }
-  catch { sessionStorage.removeItem(SESSION_KEY); return null; }
+  try {
+    const temporarySession = sessionStorage.getItem(SESSION_KEY);
+    if (temporarySession) return JSON.parse(temporarySession);
+  } catch {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Session storage may be blocked. */ }
+  }
+  if (!rememberMeSession) return null;
+  try {
+    const persistentSession = localStorage.getItem(SESSION_KEY);
+    if (persistentSession) return JSON.parse(persistentSession);
+    localStorage.removeItem(REMEMBER_SESSION_KEY);
+    rememberMeSession = false;
+  } catch {
+    clearRememberedSession();
+    rememberMeSession = false;
+  }
+  return null;
 }
 
 async function authRequest(path, options = {}) {
@@ -557,7 +598,7 @@ async function consumeAuthRedirect() {
     expires_in: Number(params.get("expires_in") || 3600),
     expires_at: Number(params.get("expires_at") || 0),
     user
-  });
+  }, false);
   history.replaceState(null, "", location.pathname);
   return { type: params.get("type"), user };
 }
@@ -1617,10 +1658,20 @@ async function initLogin() {
   const emailInput = document.querySelector("#loginEmail");
   const passwordInput = document.querySelector("#loginPassword");
   const passwordField = document.querySelector("#passwordField");
+  const rememberMeField = document.querySelector("#rememberMeField");
+  const rememberMeInput = document.querySelector("#loginRememberMe");
+  const phoneViewport = matchMedia("(max-width: 640px)");
   const passwordToggle = document.querySelector("[data-password-toggle]");
   const submitButton = form.querySelector("button[type=submit]");
   const submitLabel = submitButton.querySelector("[data-login-button-label]");
   let passwordStep = recoveryMode;
+  const syncRememberMeField = () => {
+    const visible = phoneViewport.matches && passwordStep && !recoveryMode;
+    rememberMeField.classList.toggle("hidden", !visible);
+    if (!visible) rememberMeInput.checked = false;
+  };
+  syncRememberMeField();
+  phoneViewport.addEventListener("change", syncRememberMeField);
 
   passwordToggle?.addEventListener("click", () => {
     const visible = passwordInput.type === "text";
@@ -1671,6 +1722,7 @@ async function initLogin() {
       if (!emailInput.checkValidity()) { emailInput.reportValidity(); return; }
       passwordStep = true;
       passwordField.classList.remove("hidden");
+      syncRememberMeField();
       passwordInput.required = true;
       submitLabel.textContent = "Log Masuk";
       passwordInput.focus();
@@ -1692,7 +1744,7 @@ async function initLogin() {
       const password = passwordInput.value;
       const response = await authRequest("token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) });
       if (!response.ok) throw await responseError(response, "Emel atau katalaluan salah.");
-      saveSession(await response.json());
+      saveSession(await response.json(), phoneViewport.matches && rememberMeInput.checked);
       await loadProfile(session.user.id);
       await recordLoginActivity();
       location.assign("dashboard.html");
