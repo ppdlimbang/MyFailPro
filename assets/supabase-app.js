@@ -868,6 +868,7 @@ function mapPedRecord(row) {
     registryFileLetterNumber: row.registry_file_letter_number || "",
     originSector: row.origin_sector || "",
     deliveryMethods: row.delivery_methods || [],
+    deliveryTrackingNumbers: row.delivery_tracking_numbers || {},
     subject: row.subject,
     status: row.status,
     notes: row.notes || "",
@@ -876,9 +877,15 @@ function mapPedRecord(row) {
   };
 }
 
+function pedDeliveryTrackingText(record) {
+  return Object.entries(record.deliveryTrackingNumbers || {})
+    .map(([method, number]) => `${method === "POSLAJU" ? "Poslaju" : "Pos Biasa"} ${number}`)
+    .join(" · ");
+}
+
 async function loadPedRecords() {
-  const columns = "id,owner_id,school_id,office_id,category,correspondence_date,reference_number,correspondent,sender,school_name,recipient,recipient_type,department_sectors,assigned_officers,school_sector,assigned_to,office_reference_file,office_reference_letter_number,office_personal_file_number,registry_file_number,registry_file_letter_number,origin_sector,delivery_methods,subject,status,notes,attachment_path,created_at";
-  const legacyColumns = columns.replace("recipient_type,", "").replace("office_personal_file_number,", "").replace("office_reference_letter_number,", "").replace("registry_file_letter_number,", "");
+  const columns = "id,owner_id,school_id,office_id,category,correspondence_date,reference_number,correspondent,sender,school_name,recipient,recipient_type,department_sectors,assigned_officers,school_sector,assigned_to,office_reference_file,office_reference_letter_number,office_personal_file_number,registry_file_number,registry_file_letter_number,origin_sector,delivery_methods,delivery_tracking_numbers,subject,status,notes,attachment_path,created_at";
+  const legacyColumns = columns.replace("recipient_type,", "").replace("office_personal_file_number,", "").replace("office_reference_letter_number,", "").replace("registry_file_letter_number,", "").replace("delivery_tracking_numbers,", "");
   const fetchSize = 1000;
   const rows = [];
   let offset = 0;
@@ -888,7 +895,7 @@ async function loadPedRecords() {
     try {
       page = await rest("ped_correspondence", `select=${selectedColumns}&order=id.asc&limit=${fetchSize}&offset=${offset}`);
     } catch (error) {
-      if (selectedColumns !== columns || !/recipient_type|office_personal_file_number|office_reference_letter_number|registry_file_letter_number/i.test(error.message || "")) throw error;
+      if (selectedColumns !== columns || !/recipient_type|office_personal_file_number|office_reference_letter_number|registry_file_letter_number|delivery_tracking_numbers/i.test(error.message || "")) throw error;
       selectedColumns = legacyColumns;
       page = await rest("ped_correspondence", `select=${selectedColumns}&order=id.asc&limit=${fetchSize}&offset=${offset}`);
     }
@@ -4407,6 +4414,7 @@ async function initPed() {
     if (text === undefined) {
       text = [record.reference, record.officeReferenceFile, record.officeReferenceLetterNumber,
         record.officePersonalFileNumber, record.registryFileNumber, record.registryFileLetterNumber,
+        ...Object.values(record.deliveryTrackingNumbers || {}),
         record.correspondent, record.sender, record.recipient, record.schoolName, record.subject,
         record.schoolSector, record.assignedTo, record.notes, recordStatus(record), record.date, record.schoolOfficeName]
         .map(value => String(value || "").toLocaleLowerCase("ms-MY")).join("\u0000");
@@ -5423,7 +5431,8 @@ async function initPed() {
           : movementAssignmentSelected && !movementReference
             ? " Pergerakan belum direkodkan kerana No. Fail Rujukan belum dipilih."
             : "";
-        toast(recordId ? "Rekod dikemas kini" : "Rekod ditambah", (saved.reference || "Rekod tanpa nombor rujukan") + " telah disimpan dalam PeD." + movementMessage);
+        const trackingMessage = pedDeliveryTrackingText(saved) ? ` No. Tracking PeD: ${pedDeliveryTrackingText(saved)}.` : "";
+        toast(recordId ? "Rekod dikemas kini" : "Rekod ditambah", (saved.reference || "Rekod tanpa nombor rujukan") + " telah disimpan dalam PeD." + movementMessage + trackingMessage);
       }
     } catch (error) {
       if (uploadedAttachmentPath && !attachmentCommitted) await deletePedAttachment(uploadedAttachmentPath).catch(() => {});
@@ -5512,7 +5521,10 @@ async function initPed() {
       ]),
       create("td", { className: "ped-cell-reference", "data-label": "No. Fail Rujukan" }, create("strong", { className: "ped-reference", text: reference || "—" })),
       create("td", { className: "ped-cell-party", "data-label": pedPartyLabel(record.category) }, create("span", { className: "ped-party", text: pedPartyName(record) || "—" })),
-      create("td", { className: "ped-cell-subject", "data-label": "Perkara" }, create("span", { className: "ped-subject", text: record.subject })),
+      create("td", { className: "ped-cell-subject", "data-label": "Perkara" }, [
+        create("span", { className: "ped-subject", text: record.subject }),
+        ...(pedDeliveryTrackingText(record) ? [create("small", { className: "ped-tracking-number", text: `No. Tracking PeD: ${pedDeliveryTrackingText(record)}` })] : [])
+      ]),
       ...(creatorName !== null ? [create("td", { className: "ped-cell-creator", "data-label": "Ditambah oleh" }, create("span", { text: creatorName || "" }))] : []),
       create("td", { className: "ped-cell-status", "data-label": "Status" }, inlineStatus(record)),
       create("td", { className: "ped-cell-actions", "data-label": "Tindakan" }, create("div", { className: "actions ped-row-actions" }, [open, attachmentAction(record)]))
@@ -5809,6 +5821,7 @@ async function initPed() {
     if (category === "outgoing") fields.push(["Jenis Penerima", record.recipientType === "school" ? "Sekolah" : record.recipientType === "external" ? "Agensi/Jabatan Luar" : ""],
       ...(!schoolAccount && record.schoolRecipients.length ? [["Penerimaan Sekolah", record.schoolRecipients.map(recipient => `${recipient.school_name}: ${recipient.status}`).join("; ")]] : []),
       ["Daripada Sektor", record.originSector], ["Kaedah Penghantaran Surat", record.deliveryMethods.join(", ")],
+      ...(pedDeliveryTrackingText(record) ? [["No. Tracking PeD", pedDeliveryTrackingText(record)]] : []),
       ["No. Fail Peribadi", record.officePersonalFileNumber], ["Catatan", record.notes],
       ["Lampiran PDF / Gambar", record.attachmentPath ? "Dilampirkan dalam MyFailPro" : "Tiada"]);
     if (category === "school_in") fields.push(["Lampiran PDF / Gambar", record.attachmentPath ? "Dilampirkan dalam MyFailPro" : "Tiada"]);
