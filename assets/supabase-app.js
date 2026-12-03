@@ -481,9 +481,15 @@ function renderShell(user) {
         create("select", { className: "nav-mobile-select", "aria-label": "Pilih halaman" })
       ]);
       topbarInner.insertBefore(mobileNavigation, shellNavigation);
-      mobileNavigation.querySelector("select").addEventListener("change", event => {
-        if (event.currentTarget.value) window.location.assign(event.currentTarget.value);
-      });
+      const mobileSelect = mobileNavigation.querySelector("select");
+      const navigateFromMobileSelect = event => {
+        const destination = event.currentTarget.value;
+        if (!destination || mobileNavigation.dataset.navigationPending === destination) return;
+        mobileNavigation.dataset.navigationPending = destination;
+        window.location.assign(destination);
+      };
+      mobileSelect.addEventListener("input", navigateFromMobileSelect);
+      mobileSelect.addEventListener("change", navigateFromMobileSelect);
     }
     const mobileSelect = mobileNavigation.querySelector("select");
     const navigationLinks = [...new Set([...shellNavigation.querySelectorAll(":scope > a"), ...(settingsNavigation ? [settingsNavigation] : [])])]
