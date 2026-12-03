@@ -1,0 +1,60 @@
+name: Backfill PeD Postal Tracking Numbers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261203110000_backfill_ped_delivery_tracking_numbers.sql'
+      - '.github/workflows/apply-ped-delivery-tracking-backfill.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-ped-delivery-tracking-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DATABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ucneczznmwkyeemkdoxw
+      MIGRATION_FILE: supabase/migrations/20261203110000_backfill_ped_delivery_tracking_numbers.sql
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify database token
+        run: test -n "$SUPABASE_ACCESS_TOKEN"
+
+      - name: Apply tracking backfill
+        run: |
+          jq -Rs '{ query: . }' "$MIGRATION_FILE" > "$RUNNER_TEMP/migration.json"
+          status=$(curl --silent --show-error \
+            --request POST \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary "@$RUNNER_TEMP/migration.json" \
+            --output "$RUNNER_TEMP/migration-result.json" \
+            --write-out '%{http_code}')
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            message=$(jq -r '.message // .error // "Supabase menolak backfill nombor tracking."' "$RUNNER_TEMP/migration-result.json")
+            echo "::error title=Supabase tracking backfill rejected::$message (HTTP $status)"
+            exit 1
+          fi
+
+      - name: Verify all postal letters have tracking numbers
+        run: |
+          jq -n --arg query "select count(*) filter (where 'POSLAJU' = any(delivery_methods) and nullif(delivery_tracking_numbers ->> 'POSLAJU', '') is null) as missing_poslaju, count(*) filter (where 'POS BIASA' = any(delivery_methods) and nullif(delivery_tracking_numbers ->> 'POS BIASA', '') is null) as missing_pos_biasa, count(*) filter (where 'POSLAJU' = any(delivery_methods) and nullif(delivery_tracking_numbers ->> 'POSLAJU', '') is not null) as tracked_poslaju, count(*) filter (where 'POS BIASA' = any(delivery_methods) and nullif(delivery_tracking_numbers ->> 'POS BIASA', '') is not null) as tracked_pos_biasa from public.ped_correspondence where category = 'outgoing'" '{ query: $query, read_only: true }' > "$RUNNER_TEMP/verify.json"
+          curl --silent --show-error --fail-with-body \
+            --request POST \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary "@$RUNNER_TEMP/verify.json" \
+            --output "$RUNNER_TEMP/verify-result.json"
+          jq -c 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/verify-result.json"
+          jq -e 'if type == "array" then .[0] else . end | .missing_poslaju == 0 and .missing_pos_biasa == 0' "$RUNNER_TEMP/verify-result.json" > /dev/null
