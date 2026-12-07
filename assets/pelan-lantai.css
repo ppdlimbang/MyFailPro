@@ -1,0 +1,142 @@
+body[data-page="jabatan-floor-plan"]:not(.auth-ready) .app-shell { visibility: hidden; }
+body[data-page="jabatan-floor-plan"]:not(.auth-ready)::after {
+  content: "Mengesahkan akses Jabatan…";
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #66527c;
+  font-weight: 700;
+  background: linear-gradient(135deg, #f8f6ff, #eeeaff);
+}
+body[data-page="jabatan-floor-plan"] > .floorplan-access-error { display: grid; place-content: center; gap: 8px; width: min(92%, 480px); min-height: 100vh; margin: auto; color: #66527c; text-align: center; }
+body[data-page="jabatan-floor-plan"] > .floorplan-access-error strong { color: #302440; font-size: 1.15rem; }
+body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child { color: #777287; font-size: .83rem; }
+
+.floorplan-main { padding-bottom: 52px; }
+.floorplan-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 18px 0 24px; }
+.floorplan-heading-copy { max-width: 760px; }
+.floorplan-heading .eyebrow { color: #7250be; }
+.floorplan-heading h1 { margin: 3px 0 6px; font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.045em; }
+.floorplan-heading p { margin: 0; color: #6f7187; font-size: .9rem; }
+.floorplan-print { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 9px; }
+.floorplan-print svg { width: 19px; height: 19px; }
+
+.floorplan-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.floorplan-stat { display: flex; align-items: center; gap: 13px; min-height: 84px; padding: 16px 19px; border: 1px solid #e8e4f1; border-radius: 17px; background: rgba(255,255,255,.84); box-shadow: 0 5px 16px rgba(48,34,81,.035); }
+.floorplan-stat > span:last-child { display: grid; gap: 2px; }
+.floorplan-stat strong { color: #2d2642; font-size: .86rem; }
+.floorplan-stat small { color: #828297; font-size: .72rem; }
+.floorplan-stat-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; }
+.floorplan-stat-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.floorplan-stat-icon.personal { color: #7148c7; background: #f0eaff; }
+.floorplan-stat-icon.registry { color: #a66b18; background: #fff2d9; }
+.floorplan-stat-icon.route { color: #20857f; background: #e4f7f3; }
+
+.floorplan-panel { overflow: hidden; border: 1px solid #e6e1f0; border-radius: 22px; background: rgba(255,255,255,.94); box-shadow: 0 14px 38px rgba(45,31,79,.065); }
+.floorplan-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 21px 26px 19px; border-bottom: 1px solid #eeeaf4; }
+.floorplan-kicker { color: #8c76b0; font-size: .62rem; font-weight: 800; letter-spacing: .14em; }
+.floorplan-panel-head h2 { margin: 2px 0 3px; color: #2d2642; font-size: 1.05rem; letter-spacing: -.025em; }
+.floorplan-panel-head p { margin: 0; color: #77758b; font-size: .75rem; }
+.floorplan-map-badge { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 8px 11px; border: 1px solid #e8e5f0; border-radius: 999px; color: #747084; background: #fbfaff; font-size: .68rem; font-weight: 700; }
+.floorplan-map-badge span { width: 8px; height: 8px; border-radius: 50%; background: #7451ce; box-shadow: 0 0 0 4px #eee8fc; }
+.floorplan-scroll-hint { display: none; padding: 9px 16px; color: #6f7187; background: #faf9fd; font-size: .7rem; }
+.floorplan-viewport { overflow: auto; padding: 25px; outline: none; scrollbar-color: #c7bddb #f7f5fb; scrollbar-width: thin; }
+.floorplan-viewport:focus-visible { box-shadow: inset 0 0 0 3px rgba(112,76,190,.25); }
+.floorplan-room {
+  position: relative;
+  display: grid;
+  gap: 48px;
+  min-width: 1000px;
+  min-height: 785px;
+  padding: 48px 44px 42px;
+  overflow: hidden;
+  border: 2px solid #c7c2d3;
+  border-radius: 19px;
+  background-color: #fbfaff;
+  background-image: linear-gradient(rgba(120,108,146,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(120,108,146,.055) 1px, transparent 1px), radial-gradient(ellipse at 50% 50%, #fff 0, #faf9fd 76%);
+  background-size: 34px 34px, 34px 34px, auto;
+  box-shadow: inset 0 0 0 7px rgba(255,255,255,.7), inset 0 0 42px rgba(64,48,91,.045);
+}
+.room-edge-label { position: absolute; left: 34px; right: 34px; display: flex; align-items: center; gap: 12px; color: #a39bb2; font-size: .55rem; font-weight: 800; letter-spacing: .15em; text-align: center; }
+.room-edge-label span { height: 1px; flex: 1; background: #e0dce9; }
+.room-edge-top { top: 17px; }
+.room-edge-bottom { bottom: 13px; }
+.plan-top-rack { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; width: 88%; margin-inline: auto; }
+.plan-middle-rack { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: minmax(88px, .82fr) minmax(116px, 1.08fr); gap: 8px; width: 81%; margin-left: 10.5%; }
+.plan-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 96px; padding: 13px 12px; border: 1px solid #ded9e9; border-radius: 13px; color: #39334a; background: rgba(255,255,255,.96); box-shadow: 0 5px 13px rgba(54,43,79,.055), inset 0 1px 0 rgba(255,255,255,.8); text-align: center; }
+.plan-slot::before { position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: 13px 0 0 13px; background: #ad90e6; content: ""; }
+.plan-slot strong { font-size: .73rem; font-weight: 750; line-height: 1.4; }
+.plan-slot small { color: #777287; font-size: .62rem; font-weight: 600; line-height: 1.5; }
+.slot-mark { display: grid; place-items: center; width: 25px; height: 22px; border-radius: 7px; color: #714ac1; background: #f0eaff; font-size: .52rem; font-weight: 850; letter-spacing: .02em; }
+.personal-slot { border-color: #e1d8f2; background: linear-gradient(145deg, rgba(255,255,255,.98), #fcfaff); }
+.personal-slot::before { background: #a986e3; }
+.school-slot { padding-inline: 8px; }
+.school-slot strong { font-size: .68rem; }
+.school-slot small { font-size: .58rem; }
+.plan-aisle { display: flex; align-items: center; justify-content: center; gap: 13px; width: 77%; margin: -19px auto -19px; color: #a19bad; }
+.plan-aisle span { height: 1px; flex: 1; border-top: 1px dashed #c9c2d5; }
+.plan-aisle strong { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 1px solid #dbece8; border-radius: 999px; color: #55867d; background: rgba(245,252,249,.96); font-size: .58rem; font-weight: 750; white-space: nowrap; }
+.plan-aisle strong::before, .plan-aisle strong::after { color: #58a192; font-size: .67rem; content: "↔"; }
+.plan-lower-zone { display: grid; grid-template-columns: minmax(0, 3.7fr) minmax(150px, 1fr); align-items: center; gap: 8%; width: 82%; margin-left: 10.5%; }
+.plan-lower-rack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(92px, .9fr) minmax(106px, 1.04fr); gap: 8px; }
+.office-slot { padding-inline: 8px; }
+.office-slot strong { font-size: .66rem; }
+.bpk-slot { border-color: #cfe9e4; background: linear-gradient(145deg, #fff, #f7fffd); }
+.bpk-slot::before { background: #54a59a; }
+.bpk-slot .slot-mark { color: #237c70; background: #e2f5f1; }
+.main-file-slot { border-color: #d4e2f4; background: linear-gradient(145deg, #fff, #f8fbff); }
+.main-file-slot::before { background: #6a9bd2; }
+.main-file-slot .slot-mark { color: #4078ad; background: #e8f2fd; }
+.note-slot strong { max-width: 180px; font-size: .61rem; }
+.registry-desk { display: grid; justify-items: center; gap: 9px; }
+.desk-top { position: relative; display: grid; place-items: center; width: 100%; min-height: 248px; overflow: hidden; border: 1px solid #e8d3ac; border-radius: 18px; background: linear-gradient(145deg, #fff7e8, #f9e8c7); box-shadow: 0 10px 22px rgba(120,82,24,.11), inset 0 2px 0 #fff; }
+.desk-top::before { position: absolute; inset: 12px; border: 1px dashed rgba(174,129,54,.3); border-radius: 12px; content: ""; }
+.desk-top strong { position: relative; z-index: 1; color: #755323; font-size: .92rem; line-height: 1.5; text-align: center; text-transform: uppercase; letter-spacing: .035em; }
+.desk-lamp { position: absolute; top: 28px; left: 27px; width: 18px; height: 18px; border: 3px solid #d2a64f; border-radius: 50%; background: #ffe6a3; box-shadow: 0 0 0 6px rgba(255,255,255,.46); }
+.desk-paper { position: absolute; right: 25px; bottom: 28px; width: 36px; height: 46px; border: 1px solid #e3cfaa; border-radius: 5px; background: repeating-linear-gradient(to bottom, #fffdf7 0 8px, #e9dfcc 9px 10px); transform: rotate(7deg); }
+.desk-caption { color: #9b825c; font-size: .57rem; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+.floorplan-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 17px 24px 19px; border-top: 1px solid #eeeaf4; }
+.floorplan-legend > span { display: inline-flex; align-items: center; gap: 8px; color: #6c687a; font-size: .68rem; font-weight: 650; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.personal-dot { background: #a986e3; }
+.bpk-dot { background: #54a59a; }
+.main-file-dot { background: #6a9bd2; }
+.registry-dot { background: #d2a64f; }
+.floorplan-note { display: flex; gap: 7px; margin: 14px 4px 0; color: #777287; font-size: .7rem; }
+.floorplan-note strong { color: #5c5071; }
+
+@media (max-width: 760px) {
+  .floorplan-main { width: calc(100% - 24px); padding-bottom: 30px; }
+  .floorplan-heading { align-items: start; flex-direction: column; gap: 14px; margin: 16px 0 18px; }
+  .floorplan-heading p { font-size: .8rem; }
+  .floorplan-print { min-height: 42px; }
+  .floorplan-summary { grid-template-columns: 1fr; gap: 9px; margin-bottom: 14px; }
+  .floorplan-stat { min-height: 70px; padding: 12px 15px; }
+  .floorplan-panel { border-radius: 17px; }
+  .floorplan-panel-head { align-items: start; flex-direction: column; padding: 17px 17px 15px; gap: 11px; }
+  .floorplan-map-badge { font-size: .62rem; }
+  .floorplan-scroll-hint { display: block; }
+  .floorplan-viewport { padding: 13px; }
+  .floorplan-room { min-width: 1000px; min-height: 740px; padding: 44px 34px 40px; }
+  .floorplan-legend { padding: 15px 17px; gap: 10px 15px; }
+  .floorplan-note { display: block; line-height: 1.7; }
+}
+
+@media print {
+  body[data-page="jabatan-floor-plan"] { background: #fff; }
+  body[data-page="jabatan-floor-plan"] .topbar,
+  body[data-page="jabatan-floor-plan"] .workspace-toolbar,
+  .floorplan-print,
+  .floorplan-summary,
+  .floorplan-scroll-hint { display: none !important; }
+  .floorplan-main { width: 100%; padding: 0; }
+  .floorplan-heading { margin: 0 0 16px; }
+  .floorplan-panel { border: 0; box-shadow: none; }
+  .floorplan-viewport { overflow: visible; padding: 0; }
+  .floorplan-room { min-width: 0; min-height: 0; gap: 30px; padding: 42px 30px 38px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .plan-slot { min-height: 78px; padding: 8px; }
+  .plan-middle-rack { grid-template-rows: minmax(78px, .82fr) minmax(95px, 1.08fr); }
+  .plan-lower-rack { grid-template-rows: minmax(78px, .9fr) minmax(90px, 1.04fr); }
+  .desk-top { min-height: 210px; }
+}

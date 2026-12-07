@@ -473,6 +473,19 @@ function renderShell(user) {
   // Keep the PeD entry point aligned with the current role-aware workflow.
   if (pedNavigation) pedNavigation.setAttribute("href", "ped.html?v=20261110-01");
   if (pedNavigation && document.body.dataset.page === "ped") pedNavigation.setAttribute("aria-current", "page");
+  const canViewJabatanFloorPlan = user.role === "agency" && normalizeRecipientName(user.data?.jenis) === "jabatan";
+  let floorPlanNavigation = shellNavigation?.querySelector("[data-jabatan-floor-plan]");
+  if (shellNavigation && !floorPlanNavigation) {
+    floorPlanNavigation = create("a", { href: "pelan-lantai-jabatan.html", "data-jabatan-floor-plan": "" }, [
+      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("folder")),
+      create("span", { text: "Pelan Lantai" })
+    ]);
+    shellNavigation.insertBefore(floorPlanNavigation, settingsNavigation || null);
+  }
+  if (floorPlanNavigation) {
+    floorPlanNavigation.classList.toggle("hidden", !canViewJabatanFloorPlan);
+    if (document.body.dataset.page === "jabatan-floor-plan") floorPlanNavigation.setAttribute("aria-current", "page");
+  }
   if (topbarInner && shellNavigation) {
     let mobileNavigation = topbarInner.querySelector(".nav-mobile-switcher");
     if (!mobileNavigation) {
@@ -2053,6 +2066,19 @@ async function initDashboard() {
   pagination.archive.previous.addEventListener("click", () => { archivePage -= 1; render(); });
   pagination.archive.next.addEventListener("click", () => { archivePage += 1; render(); });
   render();
+  markReady();
+}
+
+async function initJabatanFloorPlan() {
+  const shellUser = await initShell();
+  if (!shellUser) return;
+  const user = await loadProfile(shellUser.id);
+  renderShell(user);
+  if (user.role !== "agency" || normalizeRecipientName(user.data?.jenis) !== "jabatan") {
+    location.replace("dashboard.html");
+    return;
+  }
+  document.querySelector("#printFloorPlan")?.addEventListener("click", () => window.print());
   markReady();
 }
 
@@ -6093,6 +6119,15 @@ async function initAdmin() {
 
 function showFatal(error) {
   console.error(error);
+  if (document.body.dataset.page === "jabatan-floor-plan") {
+    document.body.classList.add("auth-ready");
+    document.body.replaceChildren(create("main", { className: "floorplan-access-error", role: "alert" }, [
+      create("span", { className: "eyebrow", text: "Akses Jabatan" }),
+      create("strong", { text: "Pelan lantai tidak dapat disahkan" }),
+      create("span", { text: "Muat semula halaman atau hubungi pentadbir sistem." })
+    ]));
+    return;
+  }
   markReady();
   if (document.body.dataset.page === "login") toast("Supabase belum bersambung", error.message, "error");
   else {
@@ -6109,6 +6144,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     await loadConfig();
     const page = document.body.dataset.page;
-    await ({ login: initLogin, dashboard: initDashboard, "movement-log": initMovementLog, register: initRegister, settings: initSettings, ped: initPed, admin: initAdmin }[page] || (async () => {}))();
+    await ({ login: initLogin, dashboard: initDashboard, "movement-log": initMovementLog, register: initRegister, settings: initSettings, ped: initPed, admin: initAdmin, "jabatan-floor-plan": initJabatanFloorPlan }[page] || (async () => {}))();
   } catch (error) { showFatal(error); }
 });
