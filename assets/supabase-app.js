@@ -5298,16 +5298,19 @@ async function initPed() {
     if (!payload.office_reference_letter_number) delete payload.office_reference_letter_number;
     if (!payload.office_personal_file_number) delete payload.office_personal_file_number;
     if (!payload.registry_file_letter_number) delete payload.registry_file_letter_number;
-    const movementRecipient = category === "agency_in" ? payload.assigned_officers[0] || ""
-      : officeAccount && category === "school_in" ? payload.assigned_to : "";
-    const movementReference = category === "agency_in" ? payload.office_reference_file
-      : category === "school_in" ? payload.registry_file_number : "";
-    const previousMovementRecipient = category === "agency_in"
-      ? existingRecord?.assignedOfficers?.[0] || ""
-      : existingRecord?.assignedTo || "";
-    const previousMovementReference = category === "agency_in"
-      ? existingRecord?.officeReferenceFile || ""
-      : existingRecord?.registryFileNumber || "";
+    const managesFileMovement = category === "agency_in" || (officeAccount && category === "school_in");
+    const movementRecipient = managesFileMovement
+      ? category === "agency_in" ? payload.assigned_officers[0] || "" : payload.assigned_to
+      : "";
+    const movementReference = managesFileMovement
+      ? category === "agency_in" ? payload.office_reference_file : payload.registry_file_number
+      : "";
+    const previousMovementRecipient = managesFileMovement
+      ? category === "agency_in" ? existingRecord?.assignedOfficers?.[0] || "" : existingRecord?.assignedTo || ""
+      : "";
+    const previousMovementReference = managesFileMovement
+      ? category === "agency_in" ? existingRecord?.officeReferenceFile || "" : existingRecord?.registryFileNumber || ""
+      : "";
     const movementAssignmentSelected = Boolean(movementRecipient);
     const movementFileReference = existingRecord && !movementAssignmentSelected
       ? previousMovementReference || movementReference
