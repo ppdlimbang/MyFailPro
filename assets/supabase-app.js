@@ -2073,8 +2073,194 @@ async function initJabatanFloorPlan() {
     location.replace("dashboard.html");
     return;
   }
+  initFloorPlanEditor();
   document.querySelector("#printFloorPlan")?.addEventListener("click", () => window.print());
   markReady();
+}
+
+const floorPlanZoneDefinitions = [
+  { key: "top", selector: ".plan-top-rack", label: "rak atas", defaultClass: "personal-slot", defaultMark: "FP", defaultTitle: "Petak baharu" },
+  { key: "middle", selector: ".plan-middle-rack", label: "rak tengah", defaultClass: "personal-slot", defaultMark: "FP", defaultTitle: "Petak baharu" },
+  { key: "lower", selector: ".plan-lower-rack", label: "rak bawah", defaultClass: "main-file-slot", defaultMark: "FI", defaultTitle: "Fail Induk" }
+];
+const floorPlanAllowedSlotClasses = ["personal-slot", "school-slot", "office-slot", "bpk-slot", "main-file-slot", "note-slot"];
+const floorPlanCopyTargets = {
+  title: "#floorPlanTitle",
+  description: "#floorPlanDescription",
+  mapTitle: "#floorPlanMapHeading",
+  mapDescription: "#floorPlanMapDescription",
+  aisle: ".plan-aisle strong",
+  desk: ".desk-top strong",
+  deskCaption: ".desk-caption"
+};
+
+function floorPlanText(element) {
+  return String(element?.innerText || element?.textContent || "").trim().slice(0, 300);
+}
+
+function floorPlanSlotData(slot) {
+  return {
+    classes: floorPlanAllowedSlotClasses.filter(className => slot.classList.contains(className)),
+    mark: floorPlanText(slot.querySelector(".slot-mark")),
+    title: floorPlanText(slot.querySelector("strong")),
+    notes: floorPlanText(slot.querySelector("small"))
+  };
+}
+
+function floorPlanLayoutData() {
+  const copy = Object.fromEntries(Object.entries(floorPlanCopyTargets).map(([key, selector]) => [key, floorPlanText(document.querySelector(selector))]));
+  const zones = Object.fromEntries(floorPlanZoneDefinitions.map(zone => [
+    zone.key,
+    [...document.querySelectorAll(`${zone.selector} > .plan-slot`)].slice(0, 80).map(floorPlanSlotData)
+  ]));
+  return { copy, zones };
+}
+
+function renderFloorPlanSlot(data) {
+  const classes = floorPlanAllowedSlotClasses.filter(className => Array.isArray(data?.classes) && data.classes.includes(className));
+  const slot = create("div", { className: `plan-slot ${classes.join(" ")}`.trim() });
+  const mark = String(data?.mark || "").slice(0, 40);
+  if (mark) slot.append(create("span", { className: "slot-mark", text: mark }));
+  slot.append(create("strong", { text: String(data?.title || "").slice(0, 300) }));
+  const notes = String(data?.notes || "").slice(0, 300);
+  if (notes) slot.append(create("small", { text: notes }));
+  return slot;
+}
+
+function applyFloorPlanLayout(layout) {
+  if (!layout || typeof layout !== "object") return;
+  Object.entries(floorPlanCopyTargets).forEach(([key, selector]) => {
+    if (typeof layout.copy?.[key] === "string") {
+      const element = document.querySelector(selector);
+      if (element) element.textContent = layout.copy[key].slice(0, 300);
+    }
+  });
+  floorPlanZoneDefinitions.forEach(zone => {
+    const slots = layout.zones?.[zone.key];
+    const container = document.querySelector(zone.selector);
+    if (!container || !Array.isArray(slots)) return;
+    container.replaceChildren(...slots.slice(0, 80).map(renderFloorPlanSlot));
+  });
+  updateFloorPlanSlotCount();
+}
+
+function updateFloorPlanSlotCount() {
+  const count = document.querySelectorAll(".floorplan-room .plan-slot").length;
+  const label = document.querySelector("[data-floorplan-slot-count]");
+  if (label) label.textContent = `${count} petak fail`;
+}
+
+function initFloorPlanEditor() {
+  const editButton = document.querySelector("#editFloorPlan");
+  const saveButton = document.querySelector("#saveFloorPlan");
+  const cancelButton = document.querySelector("#cancelFloorPlan");
+  const editableSelectors = [...Object.values(floorPlanCopyTargets), ".plan-slot .slot-mark", ".plan-slot strong", ".plan-slot small"];
+  editButton.disabled = true;
+  let originalLayout = floorPlanLayoutData();
+
+  const addButtons = floorPlanZoneDefinitions.map(zone => {
+    const container = document.querySelector(zone.selector);
+    if (!container) return null;
+    const button = create("button", {
+      type: "button",
+      className: "button secondary floorplan-add-slot hidden",
+      text: `+ Tambah petak ${zone.label}`,
+      onclick: () => {
+        if (container.querySelectorAll(":scope > .plan-slot").length >= 80) {
+          toast("Had petak dicapai", "Satu rak boleh mengandungi maksimum 80 petak.", "error");
+          return;
+        }
+        const slot = renderFloorPlanSlot({ classes: [zone.defaultClass], mark: zone.defaultMark, title: zone.defaultTitle });
+        container.append(slot);
+        attachSlotEditorControl(slot);
+        setFloorPlanContentEditing(slot, true);
+        updateFloorPlanSlotCount();
+        slot.querySelector("strong")?.focus();
+      }
+    });
+    const insertAfter = zone.key === "lower" ? document.querySelector(".plan-lower-zone") : container;
+    insertAfter?.after(button);
+    return button;
+  }).filter(Boolean);
+
+  function attachSlotEditorControl(slot) {
+    if (slot.querySelector(".plan-slot-remove")) return;
+    slot.append(create("button", {
+      type: "button",
+      className: "plan-slot-remove",
+      text: "×",
+      title: "Buang petak ini",
+      "aria-label": "Buang petak ini",
+      onclick: () => {
+        slot.remove();
+        updateFloorPlanSlotCount();
+      }
+    }));
+  }
+
+  function setFloorPlanContentEditing(root, enabled) {
+    editableSelectors.forEach(selector => root.querySelectorAll(selector).forEach(element => {
+      element.contentEditable = enabled ? "true" : "false";
+      if (enabled) element.setAttribute("spellcheck", "true");
+      else element.removeAttribute("spellcheck");
+    }));
+  }
+
+  function setEditMode(enabled) {
+    document.body.classList.toggle("floorplan-edit-mode", enabled);
+    editButton.classList.toggle("hidden", enabled);
+    saveButton.classList.toggle("hidden", !enabled);
+    cancelButton.classList.toggle("hidden", !enabled);
+    document.querySelector("#printFloorPlan")?.classList.toggle("hidden", enabled);
+    addButtons.forEach(button => button.classList.toggle("hidden", !enabled));
+    document.querySelectorAll(".plan-slot").forEach(slot => {
+      if (enabled) attachSlotEditorControl(slot);
+      else slot.querySelector(".plan-slot-remove")?.remove();
+    });
+    setFloorPlanContentEditing(document, enabled);
+    if (!enabled) document.querySelectorAll("[contenteditable]").forEach(element => element.removeAttribute("contenteditable"));
+  }
+
+  editButton.addEventListener("click", () => {
+    setEditMode(true);
+    toast("Mod edit pelan", "Klik teks untuk mengubah label. Tambah petak dengan butang + atau buang dengan ×.");
+  });
+  cancelButton.addEventListener("click", () => {
+    applyFloorPlanLayout(originalLayout);
+    setEditMode(false);
+  });
+  saveButton.addEventListener("click", async () => {
+    const layout = floorPlanLayoutData();
+    saveButton.disabled = true;
+    try {
+      await rest("shared_floor_plan_layouts", "id=eq.myfailpro", {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ layout })
+      });
+      originalLayout = layout;
+      applyFloorPlanLayout(layout);
+      setEditMode(false);
+      toast("Pelan disimpan", "Perubahan pelan lantai kini dikongsi dengan akaun admin yang dibenarkan.");
+    } catch (error) {
+      toast("Pelan tidak dapat disimpan", error.message || "Semak sambungan Supabase dan migrasi pelan lantai.", "error");
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  rest("shared_floor_plan_layouts", "id=eq.myfailpro&select=layout")
+    .then(rows => {
+      if (rows?.[0]?.layout) applyFloorPlanLayout(rows[0].layout);
+      originalLayout = floorPlanLayoutData();
+      updateFloorPlanSlotCount();
+      editButton.disabled = false;
+    })
+    .catch(error => {
+      console.error("Pelan lantai bersama tidak dapat dimuatkan.", error);
+      editButton.disabled = true;
+      toast("Pelan edit belum tersedia", "Pangkalan data pelan lantai belum dapat dicapai.", "error");
+    });
 }
 
 async function initMovementLog() {

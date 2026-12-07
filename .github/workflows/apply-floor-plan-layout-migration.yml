@@ -1,0 +1,60 @@
+name: Apply Shared Floor Plan Migration
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261207110000_add_shared_floor_plan_editor.sql'
+      - '.github/workflows/apply-floor-plan-layout-migration.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-shared-floor-plan-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DATABASE_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ucneczznmwkyeemkdoxw
+      MIGRATION_FILE: supabase/migrations/20261207110000_add_shared_floor_plan_editor.sql
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify database token
+        run: test -n "$SUPABASE_ACCESS_TOKEN"
+
+      - name: Apply migration
+        run: |
+          jq -Rs '{ query: . }' "$MIGRATION_FILE" > "$RUNNER_TEMP/migration.json"
+          status=$(curl --silent --show-error \
+            --request POST \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary "@$RUNNER_TEMP/migration.json" \
+            --output "$RUNNER_TEMP/migration-result.json" \
+            --write-out '%{http_code}')
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            message=$(jq -r '.message // .error // "Supabase menolak permintaan migrasi."' "$RUNNER_TEMP/migration-result.json")
+            echo "::error title=Supabase migration rejected::$message (HTTP $status)"
+            exit 1
+          fi
+
+      - name: Verify shared floor plan schema
+        run: |
+          jq -n --arg query "select to_regclass('public.shared_floor_plan_layouts') is not null as table_ready, exists (select 1 from public.shared_floor_plan_layouts where id = 'myfailpro') as default_layout_ready, has_table_privilege('authenticated', 'public.shared_floor_plan_layouts', 'select') as select_ready, has_table_privilege('authenticated', 'public.shared_floor_plan_layouts', 'update') as update_ready, exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'shared_floor_plan_layouts' and policyname = 'shared_floor_plan_layouts_update') as update_policy_ready" '{ query: $query, read_only: true }' > "$RUNNER_TEMP/verify.json"
+          curl --silent --show-error --fail-with-body \
+            --request POST \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+            --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary "@$RUNNER_TEMP/verify.json" \
+            --output "$RUNNER_TEMP/verify-result.json"
+          jq -c 'if type == "array" then .[0] else . end' "$RUNNER_TEMP/verify-result.json"
+          jq -e 'if type == "array" then .[0] else . end | .table_ready == true and .default_layout_ready == true and .select_ready == true and .update_ready == true and .update_policy_ready == true' "$RUNNER_TEMP/verify-result.json" > /dev/null

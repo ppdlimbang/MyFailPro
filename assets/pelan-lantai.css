@@ -22,6 +22,12 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
 .floorplan-heading p { margin: 0; color: #6f7187; font-size: .9rem; }
 .floorplan-heading-actions .button { display: inline-flex; align-items: center; gap: 9px; }
 .floorplan-heading-actions .button svg { width: 19px; height: 19px; }
+body.floorplan-edit-mode .floorplan-heading-actions { align-items: center; }
+body.floorplan-edit-mode [contenteditable="true"] { min-width: 1em; border-radius: 4px; outline: 2px dashed #8b63d5; outline-offset: 3px; cursor: text; }
+.floorplan-add-slot { display: flex; width: max-content; min-height: 34px !important; margin: 10px auto 0; padding: 6px 12px !important; border-radius: 9px !important; font-size: .72rem; }
+.plan-slot-remove { position: absolute; z-index: 2; top: 5px; right: 5px; display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 1px solid #f0c6d0; border-radius: 50%; color: #b83253; background: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.plan-slot-remove:hover { color: #fff; background: #d83d68; }
+.plan-slot strong, .plan-slot small, .desk-top strong { white-space: pre-line; }
 
 .floorplan-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
 .floorplan-stat { display: flex; align-items: center; gap: 13px; min-height: 84px; padding: 16px 19px; border: 1px solid #e8e4f1; border-radius: 17px; background: rgba(255,255,255,.84); box-shadow: 0 5px 16px rgba(48,34,81,.035); }
@@ -113,6 +119,7 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
   .floorplan-heading p { font-size: .8rem; }
   .floorplan-heading-actions { width: 100%; }
   .floorplan-heading-actions .button { min-height: 42px; }
+  .floorplan-heading-actions .button { flex: 1 1 auto; }
   .floorplan-summary { grid-template-columns: 1fr; gap: 9px; margin-bottom: 14px; }
   .floorplan-stat { min-height: 70px; padding: 12px 15px; }
   .floorplan-panel { border-radius: 17px; }
@@ -130,6 +137,8 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
   body[data-page="jabatan-floor-plan"] .topbar,
   body[data-page="jabatan-floor-plan"] .workspace-toolbar,
   .floorplan-heading-actions,
+  .floorplan-add-slot,
+  .plan-slot-remove,
   .floorplan-summary,
   .floorplan-scroll-hint { display: none !important; }
   .floorplan-main { width: 100%; padding: 0; }
