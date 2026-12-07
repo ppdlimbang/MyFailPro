@@ -5732,7 +5732,13 @@ async function initPed() {
     schoolDirectory.classList.toggle("hidden", Boolean(selected));
     schoolDetail.classList.toggle("hidden", !selected);
     if (selected) {
-      const records = recordsForSchool(selected).filter(pedRecordMatcher()).filter(tableRecordMatcher("school_detail")).sort(byPedDate(extraViewState.schoolAscending));
+      const schoolRecords = recordsForSchool(selected);
+      if (user.role === "admin" && !schoolRecords.length) {
+        extraViewState.school = null;
+        renderSchools();
+        return;
+      }
+      const records = schoolRecords.filter(pedRecordMatcher()).filter(tableRecordMatcher("school_detail")).sort(byPedDate(extraViewState.schoolAscending));
       document.querySelector("#pedSchoolDetailTitle").textContent = selected.name;
       document.querySelector("#pedSchoolDetailCount").textContent = String(records.length);
       setSortButton(schoolSort, "Tarikh", extraViewState.schoolAscending);
@@ -5747,7 +5753,7 @@ async function initPed() {
     const pedRecordMatches = pedRecordMatcher();
     const cards = schoolEntries()
       .map(school => ({ school, matching: recordsForSchool(school).filter(pedRecordMatches), filtered }))
-      .filter(item => !filtered || item.matching.length);
+      .filter(item => item.matching.length > 0 || (!filtered && user.role !== "admin"));
     document.querySelector("#pedSchoolDirectoryCount").textContent = String(cards.length);
     schoolGrid.replaceChildren(...(cards.length ? cards.map(schoolCard) : [create("div", { className: "ped-empty-state ped-school-empty" }, [
       create("strong", { text: filtered ? "Tiada sekolah sepadan" : "Belum ada sekolah" }),
