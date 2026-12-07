@@ -3652,6 +3652,17 @@ body[data-page="dashboard"] .page-head-actions {
   gap: 12px;
 }
 
+body[data-page="dashboard"] .floorplan-dashboard-link {
+  flex: 0 0 auto;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+body[data-page="dashboard"] .floorplan-dashboard-link svg {
+  width: 19px;
+  height: 19px;
+}
+
 body[data-page="dashboard"] .movement-log-link svg {
   width: 19px;
   height: 19px;

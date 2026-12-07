@@ -474,18 +474,7 @@ function renderShell(user) {
   if (pedNavigation) pedNavigation.setAttribute("href", "ped.html?v=20261110-01");
   if (pedNavigation && document.body.dataset.page === "ped") pedNavigation.setAttribute("aria-current", "page");
   const canViewJabatanFloorPlan = canAccessJabatanFloorPlan(user);
-  let floorPlanNavigation = shellNavigation?.querySelector("[data-jabatan-floor-plan]");
-  if (shellNavigation && !floorPlanNavigation) {
-    floorPlanNavigation = create("a", { href: "pelan-lantai-jabatan.html", "data-jabatan-floor-plan": "" }, [
-      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("folder")),
-      create("span", { text: "Pelan Lantai" })
-    ]);
-    shellNavigation.insertBefore(floorPlanNavigation, settingsNavigation || null);
-  }
-  if (floorPlanNavigation) {
-    floorPlanNavigation.classList.toggle("hidden", !canViewJabatanFloorPlan);
-    if (document.body.dataset.page === "jabatan-floor-plan") floorPlanNavigation.setAttribute("aria-current", "page");
-  }
+  document.querySelectorAll("[data-floor-plan-dashboard]").forEach(link => link.classList.toggle("hidden", !canViewJabatanFloorPlan));
   if (topbarInner && shellNavigation) {
     let mobileNavigation = topbarInner.querySelector(".nav-mobile-switcher");
     if (!mobileNavigation) {
