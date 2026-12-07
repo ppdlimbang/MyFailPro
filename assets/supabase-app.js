@@ -898,6 +898,7 @@ function mapPedRecord(row) {
     schoolId: row.school_id || null,
     officeId: row.office_id || null,
     date: row.correspondence_date,
+    schoolSentDate: row.school_sent_date || "",
     reference: row.reference_number,
     correspondent: row.correspondent,
     sender: row.sender || "",
@@ -931,8 +932,8 @@ function pedDeliveryTrackingText(record) {
 }
 
 async function loadPedRecords() {
-  const columns = "id,owner_id,school_id,office_id,category,correspondence_date,reference_number,correspondent,sender,school_name,recipient,recipient_type,department_sectors,assigned_officers,school_sector,assigned_to,office_reference_file,office_reference_letter_number,office_personal_file_number,registry_file_number,registry_file_letter_number,origin_sector,delivery_methods,delivery_tracking_numbers,subject,status,notes,attachment_path,created_at";
-  const legacyColumns = columns.replace("recipient_type,", "").replace("office_personal_file_number,", "").replace("office_reference_letter_number,", "").replace("registry_file_letter_number,", "").replace("delivery_tracking_numbers,", "");
+  const columns = "id,owner_id,school_id,office_id,category,correspondence_date,school_sent_date,reference_number,correspondent,sender,school_name,recipient,recipient_type,department_sectors,assigned_officers,school_sector,assigned_to,office_reference_file,office_reference_letter_number,office_personal_file_number,registry_file_number,registry_file_letter_number,origin_sector,delivery_methods,delivery_tracking_numbers,subject,status,notes,attachment_path,created_at";
+  const legacyColumns = columns.replace("school_sent_date,", "").replace("recipient_type,", "").replace("office_personal_file_number,", "").replace("office_reference_letter_number,", "").replace("registry_file_letter_number,", "").replace("delivery_tracking_numbers,", "");
   const fetchSize = 1000;
   const rows = [];
   let offset = 0;
@@ -942,7 +943,7 @@ async function loadPedRecords() {
     try {
       page = await rest("ped_correspondence", `select=${selectedColumns}&order=id.asc&limit=${fetchSize}&offset=${offset}`);
     } catch (error) {
-      if (selectedColumns !== columns || !/recipient_type|office_personal_file_number|office_reference_letter_number|registry_file_letter_number|delivery_tracking_numbers/i.test(error.message || "")) throw error;
+      if (selectedColumns !== columns || !/school_sent_date|recipient_type|office_personal_file_number|office_reference_letter_number|registry_file_letter_number|delivery_tracking_numbers/i.test(error.message || "")) throw error;
       selectedColumns = legacyColumns;
       page = await rest("ped_correspondence", `select=${selectedColumns}&order=id.asc&limit=${fetchSize}&offset=${offset}`);
     }
@@ -3733,6 +3734,8 @@ async function initPed() {
   const partyInput = document.querySelector("#pedCorrespondent");
   const schoolOutgoingDestinationField = document.querySelector("#pedSchoolOutgoingDestinationField");
   const schoolOutgoingDestinationSelect = document.querySelector("#pedSchoolOutgoingDestination");
+  const schoolSentDateField = document.querySelector("#pedSchoolSentDateField");
+  const schoolSentDateInput = document.querySelector("#pedSchoolSentDate");
   const outgoingRecipientTypeField = document.querySelector("#pedOutgoingRecipientTypeField");
   const outgoingRecipientTypeSelect = document.querySelector("#pedOutgoingRecipientType");
   const outgoingSchoolField = document.querySelector("#pedOutgoingSchoolField");
@@ -4788,6 +4791,9 @@ async function initPed() {
     outgoingOtherSchoolsInput.value = outgoingSchoolNames
       .filter(name => !knownOutgoingSchoolNames.has(normalizeRecipientName(name))).join("\n");
     form.elements.correspondence_date.value = record?.date || new Date().toISOString().slice(0, 10);
+    schoolSentDateField.classList.toggle("hidden", !schoolOutgoing);
+    schoolSentDateInput.value = schoolOutgoing ? record?.schoolSentDate || "" : "";
+    schoolSentDateInput.disabled = !schoolOutgoing || Boolean(viewOnly);
     referenceInput.value = outgoingForm ? "" : record?.reference || "";
     const outgoingReference = splitPedOutgoingReference(record?.reference);
     const manualMode = schoolInboxEdit || schoolOutgoing && (record
@@ -5259,6 +5265,7 @@ async function initPed() {
       office_id: category === "school_in" ? schoolAccount ? schoolExternalRecipient ? null : assignedOffice?.id || null : officeAccount ? pedOwnerId : null
         : officeAccount && category === "outgoing" && outgoingRecipientType === "school" ? pedOwnerId : null,
       correspondence_date: data.correspondence_date,
+      ...(schoolAccount && category === "school_in" ? { school_sent_date: schoolSentDateInput.value || null } : {}),
       reference_number: referenceNumber,
       correspondent,
       sender: category === "agency_in" || category === "school_received" ? correspondent : "",
@@ -5400,7 +5407,8 @@ async function initPed() {
         }
         : schoolAccount && category === "school_in" && recordId
           ? {
-            correspondence_date: payload.correspondence_date, reference_number: payload.reference_number,
+            correspondence_date: payload.correspondence_date, school_sent_date: payload.school_sent_date,
+            reference_number: payload.reference_number,
             correspondent: payload.correspondent, school_name: payload.school_name,
             ...(schoolExternalRecipient ? { recipient: payload.recipient, recipient_type: payload.recipient_type, school_external_outgoing: true } : {}),
             subject: payload.subject, status: payload.status, attachment_path: payload.attachment_path
@@ -5511,6 +5519,8 @@ async function initPed() {
         toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261113030000_allow_office_personal_file_numbers.sql sebelum menyimpan No. Fail Peribadi.", "error");
       } else if (/office_reference_letter_number|registry_file_letter_number/i.test(error.message || "")) {
         toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261105020000_add_ped_reference_letter_numbers.sql sebelum menyimpan nombor surat bagi fail rujukan.", "error");
+      } else if (/school_sent_date/i.test(error.message || "")) {
+        toast("Migrasi Supabase diperlukan", "Jalankan migrasi 20261207100000_add_school_outgoing_sent_date.sql sebelum menyimpan Tarikh Hantar Surat.", "error");
       } else if (/ped_correspondence_owner_category_reference_idx/i.test(error.message || "")) {
         toast("Surat ini telah direkodkan", "Surat dengan rujukan, No. Fail Rujukan dan No. Surat yang sama telah wujud. Semak No. Surat atau cari surat tersebut dalam senarai.", "error");
       } else {

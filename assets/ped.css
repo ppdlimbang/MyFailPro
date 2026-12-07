@@ -369,6 +369,7 @@ body[data-page="ped"] .ped-panel .ped-empty-row td { padding: 30px 24px; text-al
 .ped-modal-card .modal-head { margin: 0; padding: 24px 26px 18px; border-bottom: 1px solid #ece8f2; }
 .ped-modal-card .panel-body { padding: 22px 26px 26px; }
 .ped-modal-card .field + .field { margin-top: 0; }
+.ped-modal-card .ped-school-date-stack { display: grid; align-content: start; gap: 17px; }
 .ped-modal-card textarea.input { min-height: 94px; resize: vertical; padding-top: 13px; }
 .ped-modal-card .form-actions { justify-content: flex-end; }
 .ped-reference-modes { display: flex; flex-wrap: wrap; gap: 8px; }
