@@ -473,7 +473,7 @@ function renderShell(user) {
   // Keep the PeD entry point aligned with the current role-aware workflow.
   if (pedNavigation) pedNavigation.setAttribute("href", "ped.html?v=20261110-01");
   if (pedNavigation && document.body.dataset.page === "ped") pedNavigation.setAttribute("aria-current", "page");
-  const canViewJabatanFloorPlan = user.role === "agency" && normalizeRecipientName(user.data?.jenis) === "jabatan";
+  const canViewJabatanFloorPlan = canAccessJabatanFloorPlan(user);
   let floorPlanNavigation = shellNavigation?.querySelector("[data-jabatan-floor-plan]");
   if (shellNavigation && !floorPlanNavigation) {
     floorPlanNavigation = create("a", { href: "pelan-lantai-jabatan.html", "data-jabatan-floor-plan": "" }, [
@@ -664,6 +664,12 @@ function formatPersonName(value) {
 
 function normalizeRecipientName(value) {
   return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("ms");
+}
+
+function canAccessJabatanFloorPlan(user) {
+  if (user?.role === "admin") return true;
+  if (user?.role !== "agency") return false;
+  return ["pejabat", "jabatan", "agensi"].includes(normalizeRecipientName(user.data?.jenis));
 }
 
 function splitPedOutgoingRecipients(value) {
@@ -2074,7 +2080,7 @@ async function initJabatanFloorPlan() {
   if (!shellUser) return;
   const user = await loadProfile(shellUser.id);
   renderShell(user);
-  if (user.role !== "agency" || normalizeRecipientName(user.data?.jenis) !== "jabatan") {
+  if (!canAccessJabatanFloorPlan(user)) {
     location.replace("dashboard.html");
     return;
   }
