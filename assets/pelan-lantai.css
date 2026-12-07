@@ -16,11 +16,12 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
 .floorplan-main { padding-bottom: 52px; }
 .floorplan-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 18px 0 24px; }
 .floorplan-heading-copy { max-width: 760px; }
+.floorplan-heading-actions { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 10px; }
 .floorplan-heading .eyebrow { color: #7250be; }
 .floorplan-heading h1 { margin: 3px 0 6px; font-size: clamp(1.65rem, 3vw, 2.25rem); letter-spacing: -.045em; }
 .floorplan-heading p { margin: 0; color: #6f7187; font-size: .9rem; }
-.floorplan-print { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 9px; }
-.floorplan-print svg { width: 19px; height: 19px; }
+.floorplan-heading-actions .button { display: inline-flex; align-items: center; gap: 9px; }
+.floorplan-heading-actions .button svg { width: 19px; height: 19px; }
 
 .floorplan-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
 .floorplan-stat { display: flex; align-items: center; gap: 13px; min-height: 84px; padding: 16px 19px; border: 1px solid #e8e4f1; border-radius: 17px; background: rgba(255,255,255,.84); box-shadow: 0 5px 16px rgba(48,34,81,.035); }
@@ -110,7 +111,8 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
   .floorplan-main { width: calc(100% - 24px); padding-bottom: 30px; }
   .floorplan-heading { align-items: start; flex-direction: column; gap: 14px; margin: 16px 0 18px; }
   .floorplan-heading p { font-size: .8rem; }
-  .floorplan-print { min-height: 42px; }
+  .floorplan-heading-actions { width: 100%; }
+  .floorplan-heading-actions .button { min-height: 42px; }
   .floorplan-summary { grid-template-columns: 1fr; gap: 9px; margin-bottom: 14px; }
   .floorplan-stat { min-height: 70px; padding: 12px 15px; }
   .floorplan-panel { border-radius: 17px; }
@@ -127,7 +129,7 @@ body[data-page="jabatan-floor-plan"] > .floorplan-access-error > span:last-child
   body[data-page="jabatan-floor-plan"] { background: #fff; }
   body[data-page="jabatan-floor-plan"] .topbar,
   body[data-page="jabatan-floor-plan"] .workspace-toolbar,
-  .floorplan-print,
+  .floorplan-heading-actions,
   .floorplan-summary,
   .floorplan-scroll-hint { display: none !important; }
   .floorplan-main { width: 100%; padding: 0; }
