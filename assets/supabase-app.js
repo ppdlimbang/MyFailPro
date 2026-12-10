@@ -5294,7 +5294,7 @@ async function initPed() {
           correspondence_date: form.elements.correspondence_date.value,
           reference_number: referenceFile ? `${referenceFile}${pedLetterNumberSeparator}${referenceLetter}` : null,
           correspondent: partyInput.value.trim(),
-          subject: document.querySelector("#pedSubject").value.trim(),
+          subject: document.querySelector("#pedSubject").value.trim().toUpperCase(),
           origin_sector: document.querySelector("#pedOriginSector").value,
           office_personal_file_number: outgoingPersonalFileNumberInput.value.trim(),
           delivery_methods: deliveryMethods,
@@ -5498,7 +5498,7 @@ async function initPed() {
       registry_file_letter_number: category === "school_in" && !schoolAccount && registryFileNumberSelect.value ? registryLetterNumberInput.value.trim() : "",
       origin_sector: category === "outgoing" ? document.querySelector("#pedOriginSector").value : "",
       delivery_methods: deliveryMethods,
-      subject: document.querySelector("#pedSubject").value.trim(),
+      subject: document.querySelector("#pedSubject").value.trim().toUpperCase(),
       status: statusSelect.value,
       notes: category === "agency_in"
         ? document.querySelector("#pedAgencyNotes").value.trim()
