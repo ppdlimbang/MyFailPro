@@ -5042,7 +5042,7 @@ async function initPed() {
     partyInput.required = category !== "school_in" || schoolOutgoingDestinationSelect.value === "external";
     syncOutgoingRecipient();
     refreshPedPicker(outgoingSchoolSelect);
-    form.elements.correspondence_date.readOnly = Boolean(officeProcessingSchoolLetter || viewOnly);
+    form.elements.correspondence_date.readOnly = Boolean(viewOnly);
     referenceInput.readOnly = Boolean(officeProcessingSchoolLetter);
     syncReferenceMode();
     form.elements.subject.readOnly = Boolean(officeProcessingSchoolLetter || viewOnly);
@@ -5607,6 +5607,7 @@ async function initPed() {
       payload.attachment_path = attachmentPath;
       const updatePayload = officeProcessingSchoolLetter
         ? {
+          correspondence_date: payload.correspondence_date,
           status: payload.status, school_sector: payload.school_sector,
           assigned_to: payload.assigned_to, registry_file_number: payload.registry_file_number,
           ...(payload.registry_file_letter_number ? { registry_file_letter_number: payload.registry_file_letter_number } : {}),
