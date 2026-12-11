@@ -473,6 +473,16 @@ function renderShell(user) {
   // Keep the PeD entry point aligned with the current role-aware workflow.
   if (pedNavigation) pedNavigation.setAttribute("href", "ped.html?v=20261110-01");
   if (pedNavigation && document.body.dataset.page === "ped") pedNavigation.setAttribute("aria-current", "page");
+  let downloadsNavigation = shellNavigation?.querySelector('[data-downloads-nav], a[href^="muat-turun.html"]');
+  if (shellNavigation && !downloadsNavigation) {
+    downloadsNavigation = create("a", { href: "muat-turun.html", "data-downloads-nav": "" }, [
+      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("document")),
+      create("span", { text: "Muat Turun" })
+    ]);
+    if (pedNavigation?.nextSibling) shellNavigation.insertBefore(downloadsNavigation, pedNavigation.nextSibling);
+    else shellNavigation.insertBefore(downloadsNavigation, settingsNavigation || null);
+  }
+  if (downloadsNavigation && document.body.dataset.page === "downloads") downloadsNavigation.setAttribute("aria-current", "page");
   const canViewJabatanFloorPlan = canAccessJabatanFloorPlan(user);
   document.querySelectorAll("[data-floor-plan-dashboard]").forEach(link => link.classList.toggle("hidden", !canViewJabatanFloorPlan));
   if (topbarInner && shellNavigation) {
