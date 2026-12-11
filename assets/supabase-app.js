@@ -465,7 +465,7 @@ function renderShell(user) {
   let pedNavigation = shellNavigation?.querySelector('[data-ped-nav], a[href^="ped.html"]');
   if (shellNavigation && !pedNavigation) {
     pedNavigation = create("a", { href: "ped.html", "data-ped-nav": "" }, [
-      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("document")),
+      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("download")),
       create("span", { text: "PeD" })
     ]);
     shellNavigation.insertBefore(pedNavigation, settingsNavigation || null);
