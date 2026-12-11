@@ -465,7 +465,7 @@ function renderShell(user) {
   let pedNavigation = shellNavigation?.querySelector('[data-ped-nav], a[href^="ped.html"]');
   if (shellNavigation && !pedNavigation) {
     pedNavigation = create("a", { href: "ped.html", "data-ped-nav": "" }, [
-      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("download")),
+      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("document")),
       create("span", { text: "PeD" })
     ]);
     shellNavigation.insertBefore(pedNavigation, settingsNavigation || null);
@@ -476,7 +476,7 @@ function renderShell(user) {
   let downloadsNavigation = shellNavigation?.querySelector('[data-downloads-nav], a[href^="muat-turun.html"]');
   if (shellNavigation && !downloadsNavigation) {
     downloadsNavigation = create("a", { href: "muat-turun.html", "data-downloads-nav": "" }, [
-      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("document")),
+      create("span", { className: "nav-icon", "aria-hidden": "true" }, createIcon("download")),
       create("span", { text: "Muat Turun" })
     ]);
     if (pedNavigation?.nextSibling) shellNavigation.insertBefore(downloadsNavigation, pedNavigation.nextSibling);
